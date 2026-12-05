@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -37,7 +36,18 @@ class User extends Authenticatable
         return $this->hasMany(Booking::class);
     }
 
-    public function isPenyewa(): bool  { return $this->role === 'penyewa'; }
-    public function isAdmin(): bool    { return $this->role === 'admin'; }
-    public function isOwner(): bool    { return $this->role === 'owner'; }
+    public function isPenyewa(): bool
+    {
+        return $this->role === 'penyewa';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role === 'owner';
+    }
 }

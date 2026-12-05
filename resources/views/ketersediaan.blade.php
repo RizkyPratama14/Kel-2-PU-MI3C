@@ -4,6 +4,9 @@
 @section('content')
 <section class="section" style="padding-top: 24px;">
     <div class="container">
+        <h2>Pemilihan Jadwal & Rencana Sewa</h2>
+        <p class="sub">Tentukan unit kamera favoritmu serta tanggal dan jam mulai hingga pengembalian sewa. Setelah itu, hubungi admin via WhatsApp untuk konfirmasi dan pembayaran.</p>
+
         @guest
         {{-- Form terkunci jika belum login --}}
         <div class="auth-card" style="max-width: 580px; margin: 40px auto; text-align: center;">
@@ -172,20 +175,20 @@
 
         <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const clockEl         = document.getElementById('realtimeClock');
-            const btnSetNow       = document.getElementById('btnSetJamSekarang');
-            const tglMulai        = document.getElementById('tanggal_mulai');
-            const jamMulai        = document.getElementById('jam_mulai');
-            const tglKembali      = document.getElementById('tanggal_kembali');
-            const jamKembali      = document.getElementById('jam_kembali');
-            const tglMulaiFmt     = document.getElementById('tanggal_mulai_formatted');
-            const tglMulaiTxt     = document.getElementById('tanggal_mulai_text');
-            const tglKembaliFmt   = document.getElementById('tanggal_kembali_formatted');
-            const tglKembaliTxt   = document.getElementById('tanggal_kembali_text');
-            const pills           = document.querySelectorAll('.durasi-pill');
-            const feedback        = document.getElementById('validationFeedback');
-            const submitBtn       = document.getElementById('submitBtn');
-            const cameraSelect    = document.getElementById('camera_id');
+            const clockEl       = document.getElementById('realtimeClock');
+            const btnSetNow     = document.getElementById('btnSetJamSekarang');
+            const tglMulai      = document.getElementById('tanggal_mulai');
+            const jamMulai      = document.getElementById('jam_mulai');
+            const tglKembali    = document.getElementById('tanggal_kembali');
+            const jamKembali    = document.getElementById('jam_kembali');
+            const tglMulaiFmt   = document.getElementById('tanggal_mulai_formatted');
+            const tglMulaiTxt   = document.getElementById('tanggal_mulai_text');
+            const tglKembaliFmt = document.getElementById('tanggal_kembali_formatted');
+            const tglKembaliTxt = document.getElementById('tanggal_kembali_text');
+            const pills         = document.querySelectorAll('.durasi-pill');
+            const feedback      = document.getElementById('validationFeedback');
+            const submitBtn     = document.getElementById('submitBtn');
+            const cameraSelect  = document.getElementById('camera_id');
 
             const bulanIndo = [
                 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
@@ -195,7 +198,6 @@
             // 1. Live Ticking Clock (WIB)
             function tickClock() {
                 const now = new Date();
-                // Format HH:MM:SS
                 const hrs = String(now.getHours()).padStart(2, '0');
                 const mins = String(now.getMinutes()).padStart(2, '0');
                 const secs = String(now.getSeconds()).padStart(2, '0');
@@ -228,14 +230,13 @@
 
             // 3. Durasi yang valid per kamera berdasarkan Price List resmi @digicampadang_
             const cameraDurations = {
-                1: [3, 6, 8, 12, 24],          // Canon EOS M10: 3j, 6j, 8j, 12j, 24j
-                2: [6, 12, 24, 48, 72],        // Sony Cybershot W320: 6j, 12j, 24j, 48j, 72j (3 Hari)
-                3: [6, 12, 24],                // Kodak Pixpro FZ55: 6j, 12j, 24j
+                1: [3, 6, 8, 12, 24],   // Canon EOS M10
+                2: [6, 12, 24, 48, 72], // Sony Cybershot W320
+                3: [6, 12, 24],         // Kodak Pixpro FZ55
             };
 
             function updateAvailableDurations() {
                 const camId = parseInt(cameraSelect.value, 10);
-                // Jika kamera belum dipilih, semua durasi dapat diklik
                 const validHours = cameraDurations[camId] || [3, 6, 8, 12, 24, 48, 72];
 
                 let hasActiveValid = false;
@@ -255,8 +256,6 @@
                     }
                 });
 
-                // Jika durasi yang sedang aktif masuk ke status disabled untuk kamera ini,
-                // alihkan otomatis ke durasi valid yang sesuai (prioritas 24 jam atau opsi pertama)
                 if (!hasActiveValid) {
                     const fallbackHours = validHours.includes(24) ? 24 : validHours[0];
                     const targetPill = document.querySelector(`.durasi-pill[data-hours="${fallbackHours}"]`);
@@ -320,7 +319,6 @@
                     tglMulai.value = `${y}-${m}-${d}`;
                     jamMulai.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 
-                    // Cari pill yang aktif dan hitung ulang
                     const activePill = document.querySelector('.durasi-pill.active');
                     const hours = activePill ? parseInt(activePill.getAttribute('data-hours'), 10) : 24;
                     applyDuration(hours);
@@ -352,7 +350,6 @@
                     return;
                 }
 
-                const diffHours = Math.round((end - start) / (1000 * 60 * 60));
                 if (feedback) {
                     feedback.style.display = 'none';
                 }

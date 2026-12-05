@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CameraController;
@@ -33,3 +34,20 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
+
+// ── Admin Routes ────────────────────────────────────────────────────────────
+Route::prefix('admin')->group(function () {
+    // Login admin (tanpa middleware admin, karena belum login)
+    Route::middleware('guest')->group(function () {
+        Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('admin.login');
+        Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1');
+    });
+
+    // Logout admin
+    Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout')->middleware('auth');
+
+    // Halaman admin yang diproteksi middleware admin
+    Route::middleware(['auth', 'admin'])->group(function () {
+        Route::get('/', fn () => view('admin.dashboard'))->name('admin.dashboard');
+    });
+});
