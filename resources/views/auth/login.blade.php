@@ -4,9 +4,11 @@
 @section('content')
 <div class="auth-section">
     <div class="auth-card">
-        <div style="text-align: center; margin-bottom: 14px;">
-            <img src="{{ asset('images/logo-grent.png') }}" alt="GRENT Logo" style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,127,162,0.4); box-shadow: 0 4px 12px rgba(255,127,162,0.25);">
-        </div>
+        
+    <div style="text-align: center; margin-bottom: 14px;">
+    <img src="{{ asset('images/logo-grent.png') }}" alt="GRENT Logo" style="width: 64px; height: 64px; margin: 0 auto; display: block; border-radius: 50%; object-fit: cover; border: 2px solid rgba(255,127,162,0.4); box-shadow: 0 4px 12px rgba(255,127,162,0.25);">
+    </div>
+
         <h2>Masuk ke Akun Anda</h2>
         <p class="auth-subtitle">Silakan masukkan email dan password untuk melanjutkan.</p>
 
