@@ -13,7 +13,6 @@ Route::get('/katalog/{camera}', [CameraController::class, 'show'])->name('katalo
 Route::view('/price-list', 'price_list')->name('price');
 Route::view('/aturan-sewa', 'aturan')->name('aturan');
 
-<<<<<<< HEAD
 // ── Cek Ketersediaan (US-1003 & US-1004) ───────────────────────────────────
 Route::get('/cek-ketersediaan', [CameraController::class, 'checkAvailability'])->name('cek');
 Route::post('/cek-ketersediaan', [CameraController::class, 'validateSchedule'])
@@ -27,12 +26,6 @@ Route::middleware('auth')->group(function () {
 });
 
 // ── Autentikasi (US-1008) ───────────────────────────────────────────────────
-=======
-// Booking Routes (T15/T16)
-Route::post('/bookings', [BookingController::class, 'store'])->name('bookings.store')->middleware('auth');
-
-// Auth Routes
->>>>>>> db308a1cbc261e6d38ede29640ef7550ac5bf4f0
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);

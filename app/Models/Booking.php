@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
 class Booking extends Model
@@ -21,7 +23,6 @@ class Booking extends Model
         'metode_pembayaran',
         'status_booking',
         'status_pembayaran',
-        'metode_pembayaran',
         'payment_ref',
         'expired_at',
     ];
@@ -54,10 +55,10 @@ class Booking extends Model
     {
         return $query->where(function ($q) {
             $q->where('status_booking', 'Menunggu Verifikasi')
-              ->orWhere(fn ($q) => $q
-                  ->where('status_booking', 'Menunggu Pembayaran')
-                  ->where('expired_at', '>', now())
-              );
+                ->orWhere(fn ($sub) => $sub
+                    ->where('status_booking', 'Menunggu Pembayaran')
+                    ->where('expired_at', '>', now())
+                );
         });
     }
 
@@ -80,23 +81,19 @@ class Booking extends Model
      */
     public static function adaBentrok(int $unitId, $mulai, $selesai): bool
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
+        if (!Schema::hasTable('bookings')) {
             return false;
         }
+
         return static::bentrokDengan($unitId, $mulai, $selesai)->exists();
     }
 
     /**
-<<<<<<< HEAD
-     * Generate kode booking unik: BK-YYYYMMDD-XXXX
-=======
      * Tentukan status ketersediaan unit: "Tersedia" atau "Tersewa".
      *
      * Aturan bentrok (overlap):
      * Dua rentang waktu [A, B) dan [C, D) dianggap bentrok jika:
      *   mulai_A < selesai_B && selesai_A > mulai_B
-     *
-     * Jika ada bentrok -> "Tersewa", jika tidak ada -> "Tersedia".
      */
     public static function cekStatus(int $unitId, string $mulai, string $selesai): string
     {
@@ -104,29 +101,26 @@ class Booking extends Model
     }
 
     /**
-     * Logic perbandingan bentrok (overlap) murni antara dua rentang waktu:
-     * Dua rentang dianggap bentrok jika: mulai_A < selesai_B && selesai_A > mulai_B
-     *
-     * Jadwal berdampingan presisi (misal selesai 12.00 dan mulai 12.00) TIDAK dianggap bentrok.
+     * Logic perbandingan bentrok (overlap) murni antara dua rentang waktu.
+     * Jadwal berdampingan presisi (misal selesai 12:00 dan mulai 12:00) TIDAK bentrok.
      */
     public static function isOverlap(string $mulaiA, string $selesaiA, string $mulaiB, string $selesaiB): bool
     {
-        $startA = \Carbon\Carbon::parse($mulaiA);
-        $endA   = \Carbon\Carbon::parse($selesaiA);
-        $startB = \Carbon\Carbon::parse($mulaiB);
-        $endB   = \Carbon\Carbon::parse($selesaiB);
+        $startA = Carbon::parse($mulaiA);
+        $endA   = Carbon::parse($selesaiA);
+        $startB = Carbon::parse($mulaiB);
+        $endB   = Carbon::parse($selesaiB);
 
         return $startA->lt($endB) && $endA->gt($startB);
     }
 
     /**
      * Generate kode booking unik.
-     * Format: BK-YYYYMMDD-XXXX  (XXXX = 4 huruf/angka acak)
->>>>>>> db308a1cbc261e6d38ede29640ef7550ac5bf4f0
+     * Format: BK-YYYYMMDD-XXXX (XXXX = 4 huruf/angka acak)
      */
     public static function generateKode(): string
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
+        if (!Schema::hasTable('bookings')) {
             return 'BK-' . now('Asia/Jakarta')->format('Ymd') . '-' . strtoupper(Str::random(4));
         }
 
