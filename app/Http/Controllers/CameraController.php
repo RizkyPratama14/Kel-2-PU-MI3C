@@ -2,30 +2,38 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
+use App\Models\Booking;
 use App\Models\Camera;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class CameraController extends Controller
 {
     /**
      * Tampilkan katalog kamera dengan pencarian & filter (US-1001).
+     * Langsung membaca seluruh unit terbaru dari tabel `cameras`.
      */
     public function index(Request $request)
     {
-        $query = Camera::query();
+        $query = Camera::query()->orderBy('id');
 
         if ($request->filled('q')) {
-            $query->where('nama', 'like', '%'.$request->q.'%');
+            $keyword = '%' . $request->q . '%';
+            $query->where(function ($q) use ($keyword) {
+                $q->where('nama', 'like', $keyword)
+                  ->orWhere('merek', 'like', $keyword);
+            });
         }
+
         if ($request->filled('merek')) {
             $query->where('merek', $request->merek);
         }
 
         return view('katalog.index', [
             'cameras' => $query->get(),
-            'mereks'  => Camera::select('merek')->distinct()->pluck('merek'),
+            'mereks'  => Camera::select('merek')->distinct()->orderBy('merek')->pluck('merek'),
         ]);
     }
 
@@ -37,19 +45,179 @@ class CameraController extends Controller
         return view('katalog.tampil', compact('camera'));
     }
 
+    // ── Manajemen Kamera Admin (Task 9 / US-2002) ──────────────────────────
+
+    /**
+     * Daftar seluruh unit kamera untuk halaman admin.
+     */
+    public function adminIndex()
+    {
+        $cameras = Camera::withCount('activeBookings')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('admin.cameras.index', compact('cameras'));
+    }
+
+    /**
+     * Form tambah unit kamera baru.
+     */
+    public function create()
+    {
+        return view('admin.cameras.create');
+    }
+
+    /**
+     * Simpan unit kamera baru beserta unggah foto (Task 9 / US-2002).
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'nama'           => ['required', 'string', 'max:255'],
+            'merek'          => ['required', 'string', 'max:100'],
+            'harga_per_hari' => ['required', 'integer', 'min:1000'],
+            'deskripsi'      => ['nullable', 'string'],
+            'status'         => ['nullable', 'in:Tersedia,Perbaikan,Tersewa'],
+            'foto'           => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'nama.required'           => 'Nama kamera wajib diisi.',
+            'nama.max'                => 'Nama kamera maksimal 255 karakter.',
+            'merek.required'          => 'Merek kamera wajib diisi.',
+            'merek.max'               => 'Merek kamera maksimal 100 karakter.',
+            'harga_per_hari.required' => 'Harga sewa per hari wajib diisi.',
+            'harga_per_hari.integer'  => 'Harga sewa per hari harus berupa angka bulat.',
+            'harga_per_hari.min'      => 'Harga sewa per hari minimal Rp 1.000.',
+            'status.in'               => 'Status kamera tidak valid. Pilih: Tersedia, Perbaikan, atau Tersewa.',
+            'foto.image'              => 'File yang diunggah harus berupa gambar.',
+            'foto.mimes'              => 'Format foto harus jpg, jpeg, png, atau webp.',
+            'foto.max'                => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $fotoPath = null;
+        if ($request->hasFile('foto')) {
+            $fotoPath = $request->file('foto')->store('cameras', 'public');
+        }
+
+        $camera = Camera::create([
+            'nama'           => $validated['nama'],
+            'merek'          => $validated['merek'],
+            'harga_per_hari' => (int) $validated['harga_per_hari'],
+            'deskripsi'      => $validated['deskripsi'] ?? null,
+            'foto'           => $fotoPath,
+            'status'         => $validated['status'] ?? Camera::STATUS_TERSEDIA,
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message'  => 'Unit kamera berhasil ditambahkan.',
+                'data'     => $camera,
+                'foto_url' => $camera->foto_url,
+            ], 201);
+        }
+
+        return redirect()->route('admin.cameras.index')
+            ->with('success', "Unit kamera \"{$camera->nama}\" berhasil ditambahkan dan langsung tampil di katalog.");
+    }
+
+    /**
+     * Form edit unit kamera.
+     */
+    public function edit(Camera $camera)
+    {
+        return view('admin.cameras.edit', compact('camera'));
+    }
+
+    /**
+     * Perbarui data unit kamera & ganti foto jika ada unggahan baru (Task 9 / US-2002).
+     */
+    public function update(Request $request, Camera $camera)
+    {
+        $validated = $request->validate([
+            'nama'           => ['required', 'string', 'max:255'],
+            'merek'          => ['required', 'string', 'max:100'],
+            'harga_per_hari' => ['required', 'integer', 'min:1000'],
+            'deskripsi'      => ['nullable', 'string'],
+            'status'         => ['sometimes', 'required', 'in:Tersedia,Perbaikan,Tersewa'],
+            'foto'           => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'nama.required'           => 'Nama kamera wajib diisi.',
+            'nama.max'                => 'Nama kamera maksimal 255 karakter.',
+            'merek.required'          => 'Merek kamera wajib diisi.',
+            'merek.max'               => 'Merek kamera maksimal 100 karakter.',
+            'harga_per_hari.required' => 'Harga sewa per hari wajib diisi.',
+            'harga_per_hari.integer'  => 'Harga sewa per hari harus berupa angka bulat.',
+            'harga_per_hari.min'      => 'Harga sewa per hari minimal Rp 1.000.',
+            'status.required'         => 'Status kamera wajib dipilih.',
+            'status.in'               => 'Status kamera tidak valid. Pilih: Tersedia, Perbaikan, atau Tersewa.',
+            'foto.image'              => 'File yang diunggah harus berupa gambar.',
+            'foto.mimes'              => 'Format foto harus jpg, jpeg, png, atau webp.',
+            'foto.max'                => 'Ukuran foto maksimal 2 MB.',
+        ]);
+
+        $data = [
+            'nama'           => $validated['nama'],
+            'merek'          => $validated['merek'],
+            'harga_per_hari' => (int) $validated['harga_per_hari'],
+            'deskripsi'      => $validated['deskripsi'] ?? $camera->deskripsi,
+            'status'         => $validated['status'] ?? $camera->status,
+        ];
+
+        if ($request->hasFile('foto')) {
+            $newFotoPath = $request->file('foto')->store('cameras', 'public');
+
+            if ($camera->foto && Str::startsWith($camera->foto, 'cameras/') && Storage::disk('public')->exists($camera->foto)) {
+                Storage::disk('public')->delete($camera->foto);
+            }
+
+            $data['foto'] = $newFotoPath;
+        }
+
+        $camera->update($data);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message'  => 'Data unit kamera berhasil diperbarui.',
+                'data'     => $camera->fresh(),
+                'foto_url' => $camera->fresh()->foto_url,
+            ]);
+        }
+
+        return redirect()->route('admin.cameras.index')
+            ->with('success', "Unit kamera \"{$camera->nama}\" berhasil diperbarui dan tersinkron ke katalog.");
+    }
+
+    /**
+     * Hapus unit kamera jika tidak terikat riwayat transaksi/booking.
+     */
+    public function destroy(Camera $camera)
+    {
+        if ($camera->hasActiveBookings()) {
+            return back()->with('error', "Unit \"{$camera->nama}\" tidak dapat dihapus karena masih memiliki transaksi aktif.");
+        }
+
+        if ($camera->bookings()->exists()) {
+            return back()->with('error', "Unit \"{$camera->nama}\" tidak dapat dihapus karena terikat riwayat transaksi booking. Ubah status ke \"Perbaikan\" jika unit sedang tidak aktif.");
+        }
+
+        if ($camera->foto && Str::startsWith($camera->foto, 'cameras/') && Storage::disk('public')->exists($camera->foto)) {
+            Storage::disk('public')->delete($camera->foto);
+        }
+
+        $nama = $camera->nama;
+        $camera->delete();
+
+        return redirect()->route('admin.cameras.index')
+            ->with('success', "Unit kamera \"{$nama}\" berhasil dihapus.");
+    }
+
+    // ── Cek Ketersediaan & Validasi Jadwal (US-1003 & US-1004) ──────────────
+
     /**
      * Halaman pemilihan tanggal & jam rencana sewa (US-1003 & US-1008).
-     * Daftar kamera hardcode sesuai 3 unit resmi @digicampadang_.
      */
     public function checkAvailability(Request $request)
     {
-        // Hardcode 3 kamera resmi — tidak ambil dari DB agar selalu konsisten
-        $cameras = collect([
-            (object)['id' => 1, 'nama' => 'Canon EOS M10',       'merek' => 'Canon', 'harga_per_hari' => 100000],
-            (object)['id' => 2, 'nama' => 'Sony Cyber-shot W320', 'merek' => 'Sony',  'harga_per_hari' => 70000],
-            (object)['id' => 3, 'nama' => 'Kodak Pixpro FZ55',    'merek' => 'Kodak', 'harga_per_hari' => 80000],
-        ]);
-
+        $cameras = Camera::orderBy('id')->get();
         $selectedCameraId = $request->query('camera_id');
 
         return view('ketersediaan', compact('cameras', 'selectedCameraId'));
@@ -60,22 +228,15 @@ class CameraController extends Controller
      */
     public function validateSchedule(Request $request)
     {
-        // Daftar kamera resmi (hardcode, ID 1-3)
-        $daftarKamera = [
-            1 => (object)['id' => 1, 'nama' => 'Canon EOS M10',       'merek' => 'Canon'],
-            2 => (object)['id' => 2, 'nama' => 'Sony Cyber-shot W320', 'merek' => 'Sony'],
-            3 => (object)['id' => 3, 'nama' => 'Kodak Pixpro FZ55',    'merek' => 'Kodak'],
-        ];
-
         $validated = $request->validate([
-            'camera_id'       => ['required', 'in:1,2,3'],
+            'camera_id'       => ['required', 'exists:cameras,id'],
             'tanggal_mulai'   => ['required', 'date', 'after_or_equal:today'],
             'jam_mulai'       => ['required'],
             'tanggal_kembali' => ['required', 'date', 'after_or_equal:tanggal_mulai'],
             'jam_kembali'     => ['required'],
         ], [
             'camera_id.required'             => 'Silakan pilih kamera yang ingin disewa.',
-            'camera_id.in'                   => 'Kamera yang dipilih tidak valid.',
+            'camera_id.exists'               => 'Kamera yang dipilih tidak valid.',
             'tanggal_mulai.required'         => 'Tanggal mulai sewa wajib diisi.',
             'tanggal_mulai.after_or_equal'   => 'Tanggal sewa tidak boleh menggunakan tanggal yang sudah lewat.',
             'jam_mulai.required'             => 'Jam mulai sewa wajib diisi.',
@@ -93,32 +254,42 @@ class CameraController extends Controller
             }
         }
 
-        $camId  = (int) $validated['camera_id'];
-        $camera = $daftarKamera[$camId];
+        $camera = Camera::findOrFail($validated['camera_id']);
+
+        if ($camera->status === Camera::STATUS_PERBAIKAN) {
+            return back()->withInput()->withErrors([
+                'camera_id' => "Kamera {$camera->nama} sedang dalam perbaikan dan belum dapat disewa.",
+            ]);
+        }
 
         $start = Carbon::parse($validated['tanggal_mulai'] . ' ' . $validated['jam_mulai'], 'Asia/Jakarta');
         $end   = Carbon::parse($validated['tanggal_kembali'] . ' ' . $validated['jam_kembali'], 'Asia/Jakarta');
 
-        // ── US-1004: Cek bentrok real-time khusus unit kamera yang dipilih ──
-        // Jika kamera berbeda di waktu yang sama, sistem tetap membolehkan (tidak bentrok).
-        if (\App\Models\Booking::adaBentrok($camId, $start, $end)) {
-            $saranKamera = match($camId) {
-                1 => 'Sony Cyber-shot W320 atau Kodak Pixpro FZ55',
-                2 => 'Canon EOS M10 atau Kodak Pixpro FZ55',
-                default => 'Canon EOS M10 atau Sony Cyber-shot W320',
-            };
+        // US-1004: Cek bentrok real-time khusus unit kamera yang dipilih
+        if (Booking::adaBentrok($camera->id, $start, $end)) {
+            $saranKamera = Camera::where('id', '!=', $camera->id)
+                ->where('status', '!=', Camera::STATUS_PERBAIKAN)
+                ->pluck('nama')
+                ->implode(' atau ');
+
+            $saranText = $saranKamera ? " Namun unit lain ({$saranKamera}) masih dapat dicek pada jam tersebut." : '';
+
             return back()->withInput()->withErrors([
-                'camera_id' => "🔴 Kamera {$camera->nama} sudah dipesan pada jadwal ini. Namun unit lain ({$saranKamera}) masih dapat disewa pada jam tersebut. Silakan pilih unit lain atau ganti jam sewa.",
+                'camera_id' => "🔴 Kamera {$camera->nama} sudah dipesan pada jadwal ini.{$saranText} Silakan pilih unit lain atau ganti jam sewa.",
             ]);
         }
 
-        $durasiJam = max(1, $start->diffInHours($end));
-
-        $estimasiHarga = $this->calculateEstimatedPrice($camera->nama, $durasiJam);
+        $durasiJam = max(1, (int) $start->diffInHours($end));
+        $estimasiHarga = $this->calculateEstimatedPrice($camera->nama, $durasiJam, (int) $camera->harga_per_hari);
 
         // Simpan rencana ke session, lalu arahkan ke form booking (US-1005)
         session(['rencana_sewa' => [
-            'camera'          => $camera,
+            'camera'          => (object) [
+                'id'             => $camera->id,
+                'nama'           => $camera->nama,
+                'merek'          => $camera->merek,
+                'harga_per_hari' => $camera->harga_per_hari,
+            ],
             'mulai'           => $start->translatedFormat('d F Y, H:i'),
             'kembali'         => $end->translatedFormat('d F Y, H:i'),
             'mulai_at'        => $start->format('Y-m-d H:i:s'),
@@ -136,9 +307,9 @@ class CameraController extends Controller
     }
 
     /**
-     * Hitung estimasi harga berdasarkan pricelist resmi @digicampadang_.
+     * Hitung estimasi harga berdasarkan pricelist resmi @digicampadang_ atau tarif unit.
      */
-    private function calculateEstimatedPrice(string $cameraName, int $hours): int
+    private function calculateEstimatedPrice(string $cameraName, int $hours, int $hargaPerHari = 80000): int
     {
         $nameLower = strtolower($cameraName);
 
@@ -170,6 +341,6 @@ class CameraController extends Controller
         }
 
         $days = max(1, ceil($hours / 24));
-        return (int) ($days * 80000);
+        return (int) ($days * $hargaPerHari);
     }
 }

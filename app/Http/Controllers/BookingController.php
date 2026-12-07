@@ -39,12 +39,15 @@ class BookingController extends Controller
                 ->with('error', 'Silakan isi jadwal sewa terlebih dahulu.');
         }
 
-        // Konversi kamera ke object dengan property yang dibutuhkan view
+        // Konversi kamera ke object dari database (sinkron US-2002), fallback ke daftar default jika belum ada
         $camId = (int) (is_array($rencana['camera'] ?? null)
             ? ($rencana['camera']['id'] ?? 1)
             : ($rencana['camera']->id ?? 1));
+        $camModel = \App\Models\Camera::find($camId);
         $daftar = self::daftarKamera();
-        $camObj = $daftar[$camId] ?? $daftar[1];
+        $camObj = $camModel
+            ? (object) ['id' => $camModel->id, 'nama' => $camModel->nama, 'merek' => $camModel->merek]
+            : ($daftar[$camId] ?? $daftar[1]);
 
         // Hitung mulai_at & selesai_at dalam format datetime
         $mulaiAt = Carbon::parse(
@@ -77,7 +80,7 @@ class BookingController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'camera_id'         => ['required', 'in:1,2,3'],
+            'camera_id'         => ['required', 'exists:cameras,id'],
             'mulai_at'          => ['required', 'date'],
             'selesai_at'        => ['required', 'date', 'after:mulai_at'],
             'durasi_jam'        => ['required', 'integer', 'min:1'],
@@ -89,7 +92,7 @@ class BookingController extends Controller
             'setuju_aturan'     => ['accepted'],
         ], [
             'camera_id.required'         => 'Kamera belum dipilih.',
-            'camera_id.in'               => 'Kamera tidak valid.',
+            'camera_id.exists'           => 'Kamera tidak valid.',
             'mulai_at.required'          => 'Tanggal mulai wajib diisi.',
             'selesai_at.required'        => 'Tanggal selesai wajib diisi.',
             'selesai_at.after'           => 'Tanggal selesai harus setelah tanggal mulai.',
@@ -115,7 +118,7 @@ class BookingController extends Controller
 
         // ── US-1004: Cek bentrok jadwal real-time khusus unit ini ───────
         if (Booking::adaBentrok($camId, $mulaiAt, $selesaiAt)) {
-            $cam = self::daftarKamera()[$camId] ?? null;
+            $cam = \App\Models\Camera::find($camId) ?? (self::daftarKamera()[$camId] ?? null);
             $namaCam = $cam ? $cam->nama : 'kamera ini';
 
             return back()->withInput()->with(
@@ -159,7 +162,7 @@ class BookingController extends Controller
         }
 
         // ── US-1006: Siapkan URL WhatsApp konfirmasi ────────────────────
-        $cam = self::daftarKamera()[$camId];
+        $cam = \App\Models\Camera::find($camId) ?? (self::daftarKamera()[$camId] ?? (object) ['nama' => 'Kamera', 'merek' => '-']);
         $namaPenyewa = optional($booking->user)->name ?? optional(Auth::user())->name ?? '-';
 
         $waText = implode("\n", [

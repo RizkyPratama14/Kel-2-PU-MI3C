@@ -4,7 +4,7 @@
 @section('content')
 <section class="section">
     <div class="container detail">
-        <img src="{{ asset('images/'.$camera->foto) }}" alt="{{ $camera->nama }}"
+        <img src="{{ $camera->foto_url }}" alt="{{ $camera->nama }}"
              onerror="this.onerror=null;this.src='{{ asset('images/placeholder.svg') }}'">
         <div>
             <h2>{{ $camera->nama }}</h2>

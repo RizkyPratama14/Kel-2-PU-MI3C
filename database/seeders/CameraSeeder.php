@@ -45,7 +45,7 @@ class CameraSeeder extends Seeder
                     'harga_per_hari' => $harga,
                     'deskripsi'      => $desk,
                     'foto'           => $foto,
-                    'status'         => 'tersedia',
+                    'status'         => 'Tersedia',
                 ]
             );
         }
