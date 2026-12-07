@@ -25,16 +25,42 @@ class Booking extends Model
         'catatan',
         'metode_pembayaran',
         'status_booking',
+        'status_verifikasi',
+        'alasan_penolakan',
+        'status_updated_at',
         'status_pembayaran',
         'payment_ref',
         'expired_at',
     ];
 
     protected $casts = [
-        'mulai_at'   => 'datetime',
-        'selesai_at' => 'datetime',
-        'expired_at' => 'datetime',
+        'mulai_at'          => 'datetime',
+        'selesai_at'        => 'datetime',
+        'expired_at'        => 'datetime',
+        'status_updated_at' => 'datetime',
     ];
+
+    protected static function booted(): void
+    {
+        static::saving(function (Booking $booking) {
+            $verifikasiStatuses = ['Menunggu Verifikasi', 'Disetujui', 'Ditolak', 'Selesai'];
+
+            // Sinkronisasi status_verifikasi <-> status_booking dan catat status_updated_at saat berubah
+            if ($booking->isDirty('status_verifikasi') && ! $booking->isDirty('status_booking')) {
+                $booking->status_booking = $booking->status_verifikasi;
+            } elseif ($booking->isDirty('status_booking') && ! $booking->isDirty('status_verifikasi')) {
+                if (in_array($booking->status_booking, $verifikasiStatuses, true)) {
+                    $booking->status_verifikasi = $booking->status_booking;
+                }
+            }
+
+            if ($booking->exists && ($booking->isDirty('status_verifikasi') || $booking->isDirty('status_booking'))) {
+                if (! $booking->isDirty('status_updated_at')) {
+                    $booking->status_updated_at = now('Asia/Jakarta');
+                }
+            }
+        });
+    }
 
     // ── Relasi ──────────────────────────────────────────────────────────────
     public function user(): BelongsTo
@@ -50,14 +76,14 @@ class Booking extends Model
     // ── Scopes ──────────────────────────────────────────────────────────────
 
     /**
-     * Scope: booking yang mengunci slot (US-1004).
-     * Aktif = "Menunggu Verifikasi"
+     * Scope: booking yang mengunci slot (US-1004 & US-2003).
+     * Aktif = "Menunggu Verifikasi" / "Disetujui" / "Aktif"
      *       ATAU "Menunggu Pembayaran" + expired_at > now()
      */
     public function scopeAktif($query)
     {
         return $query->where(function ($q) {
-            $q->where('status_booking', 'Menunggu Verifikasi')
+            $q->whereIn('status_booking', ['Menunggu Verifikasi', 'Disetujui', 'Aktif'])
                 ->orWhere(fn ($sub) => $sub
                     ->where('status_booking', 'Menunggu Pembayaran')
                     ->where('expired_at', '>', now())

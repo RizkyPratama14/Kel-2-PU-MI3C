@@ -14,9 +14,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('bookings', function (Blueprint $table) {
-            $table->string('metode_pembayaran')->nullable()->after('status_pembayaran');
-        });
+        if (Schema::hasTable('bookings') && ! Schema::hasColumn('bookings', 'metode_pembayaran')) {
+            Schema::table('bookings', function (Blueprint $table) {
+                $table->string('metode_pembayaran')->nullable()->after('status_pembayaran');
+            });
+        }
     }
 
     /**

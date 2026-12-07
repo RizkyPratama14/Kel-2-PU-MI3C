@@ -49,5 +49,13 @@ Route::prefix('admin')->group(function () {
     // Halaman admin yang diproteksi middleware admin
     Route::middleware(['auth', 'admin'])->group(function () {
         Route::get('/', fn () => view('admin.dashboard'))->name('admin.dashboard');
+
+        // Manajemen Unit Kamera (US-2002)
+        Route::get('/cameras', [CameraController::class, 'adminIndex'])->name('admin.cameras.index');
+        Route::get('/cameras/create', [CameraController::class, 'create'])->name('admin.cameras.create');
+        Route::post('/cameras', [CameraController::class, 'store'])->name('admin.cameras.store');
+        Route::get('/cameras/{camera}/edit', [CameraController::class, 'edit'])->name('admin.cameras.edit');
+        Route::put('/cameras/{camera}', [CameraController::class, 'update'])->name('admin.cameras.update');
+        Route::delete('/cameras/{camera}', [CameraController::class, 'destroy'])->name('admin.cameras.destroy');
     });
 });

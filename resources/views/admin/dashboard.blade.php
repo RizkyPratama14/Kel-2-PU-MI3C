@@ -3,25 +3,31 @@
 @section('title', 'Dashboard Admin - Digicam Padang')
 
 @section('content')
-<div class="container mx-auto mt-10 px-4">
-    <div class="bg-white rounded-lg shadow-md p-6">
-        <h2 class="text-2xl font-bold mb-4">🖥️ Dashboard Admin</h2>
+<section class="section">
+    <div class="container">
+        <div style="background: var(--color-bg-card); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 28px;">
+            <h2 style="text-align: left; margin-bottom: 10px;">🖥️ Dashboard Admin</h2>
+            <p style="color: var(--color-text-muted); margin-bottom: 24px;">
+                Selamat datang, <strong>{{ Auth::user()->name }}</strong>!
+            </p>
 
-        @if(session('success'))
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4">
-                {{ session('success') }}
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center;">
+                <a href="{{ route('admin.cameras.index') }}" class="btn">
+                    📷 Kelola Unit Kamera
+                </a>
+
+                <a href="{{ route('katalog') }}" class="btn btn-outline">
+                    🌐 Lihat Katalog Publik
+                </a>
+
+                <form method="POST" action="{{ route('admin.logout') }}" style="margin-left: auto;">
+                    @csrf
+                    <button type="submit" class="btn btn-outline" style="border-color: rgba(231,76,60,0.4); color: var(--color-error);">
+                        🚪 Logout Admin
+                    </button>
+                </form>
             </div>
-        @endif
-
-        <p class="text-gray-700 mb-4">Selamat datang, <strong>{{ Auth::user()->name }}</strong>!</p>
-
-        <form method="POST" action="{{ route('admin.logout') }}">
-            @csrf
-            <button type="submit"
-                    class="bg-red-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-700 transition">
-                Logout Admin
-            </button>
-        </form>
+        </div>
     </div>
-</div>
+</section>
 @endsection

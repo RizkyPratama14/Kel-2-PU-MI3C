@@ -126,6 +126,7 @@
         font-family: inherit;
         font-size: 0.86rem;
         font-weight: 600;
+        text-decoration: none;
         cursor: pointer;
         box-shadow: 0 4px 14px rgba(255, 127, 162, 0.35);
         transition: all 0.25s ease;
@@ -414,7 +415,15 @@
         display: flex;
         flex-direction: column;
         align-items: flex-end;
-        gap: 10px;
+        gap: 8px;
+    }
+
+    .cam-unit-action-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
     }
 
     /* Status Badges */
@@ -450,7 +459,8 @@
         border: 1px solid rgba(166, 96, 6, 0.28);
     }
 
-    .cam-status-badge.status-tersewa {
+    .cam-status-badge.status-tersewa,
+    .cam-status-badge.status-disewa {
         background: #FFE5EE;
         color: #C23664;
         border: 1px solid rgba(194, 54, 100, 0.28);
@@ -460,7 +470,7 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 7px 14px;
+        padding: 7px 12px;
         border-radius: 10px;
         background: var(--dc-cream-card);
         border: 1.5px solid var(--dc-border);
@@ -476,6 +486,28 @@
     .cam-edit-btn:hover {
         background: var(--dc-pink-accent);
         border-color: var(--dc-pink-accent);
+        color: #FFFFFF;
+    }
+
+    .cam-delete-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 7px 11px;
+        border-radius: 10px;
+        background: #FFF0F2;
+        border: 1.5px solid var(--dc-error-border);
+        color: var(--dc-error);
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .cam-delete-btn:hover {
+        background: var(--dc-error);
+        border-color: var(--dc-error);
         color: #FFFFFF;
     }
 
@@ -566,12 +598,6 @@
         font-size: 0.78rem;
         font-weight: 500;
         color: var(--dc-error);
-        margin-top: 5px;
-    }
-
-    .cam-field-hint {
-        font-size: 0.76rem;
-        color: var(--dc-text-muted);
         margin-top: 5px;
     }
 
@@ -797,16 +823,23 @@
         ? route('admin.cameras.store')
         : url('/admin/cameras');
 
-    $updateBaseUrl = url('/admin/cameras');
+    $createRoute = \Illuminate\Support\Facades\Route::has('admin.cameras.create')
+        ? route('admin.cameras.create')
+        : null;
+
     if ($isEditMode && \Illuminate\Support\Facades\Route::has('admin.cameras.update')) {
-        $formAction = route('admin.cameras.update', $editCamera->id);
+        $formAction = route('admin.cameras.update', $editCamera);
     } elseif ($isEditMode) {
         $formAction = url('/admin/cameras/' . $editCamera->id);
     } else {
         $formAction = $storeRoute;
     }
 
-    $resolvePhotoUrl = function ($foto) {
+    $resolvePhotoUrl = function ($cameraOrFoto) {
+        if (is_object($cameraOrFoto) && !empty($cameraOrFoto->foto_url)) {
+            return $cameraOrFoto->foto_url;
+        }
+        $foto = is_object($cameraOrFoto) ? ($cameraOrFoto->foto ?? null) : $cameraOrFoto;
         if (empty($foto)) {
             return asset('images/placeholder.svg');
         }
@@ -819,8 +852,8 @@
         return asset('images/' . ltrim($foto, '/'));
     };
 
-    $initialPreviewUrl = $isEditMode && !empty($editCamera->foto)
-        ? $resolvePhotoUrl($editCamera->foto)
+    $initialPreviewUrl = $isEditMode && (!empty($editCamera->foto_url) || !empty($editCamera->foto))
+        ? $resolvePhotoUrl($editCamera)
         : '';
 
     $totalUnits = $cameraList->count();
@@ -843,20 +876,30 @@
                     Manajemen Inventaris
                 </span>
                 <h1 class="cam-admin-title">Kelola Unit Kamera</h1>
-                <p class="cam-admin-subtitle">Tambah, perbarui, dan pantau ketersediaan seluruh unit kamera Digicam Padang.</p>
+                <p class="cam-admin-subtitle">Tambah, ubah, dan kelola foto serta status unit kamera katalog Digicam Padang.</p>
             </div>
 
             <div class="cam-header-actions">
                 <a href="{{ \Illuminate\Support\Facades\Route::has('admin.dashboard') ? route('admin.dashboard') : url('/admin') }}" class="cam-btn-secondary">
                     &larr; Dashboard
                 </a>
-                <button type="button" id="btnAddNewMode" class="cam-btn-primary-sm">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"></line>
-                        <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                    Tambah Unit Baru
-                </button>
+                @if ($createRoute)
+                    <a href="{{ $createRoute }}" id="btnAddNewMode" class="cam-btn-primary-sm">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Tambah Kamera
+                    </a>
+                @else
+                    <button type="button" id="btnAddNewMode" class="cam-btn-primary-sm">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="5" x2="12" y2="19"></line>
+                            <line x1="5" y1="12" x2="19" y2="12"></line>
+                        </svg>
+                        Tambah Unit Baru
+                    </button>
+                @endif
             </div>
         </div>
 
@@ -976,7 +1019,7 @@
                         <option value="">Semua Status</option>
                         <option value="tersedia">Tersedia</option>
                         <option value="perbaikan">Perbaikan</option>
-                        <option value="tersewa">Tersewa</option>
+                        <option value="tersewa">Tersewa / Disewa</option>
                     </select>
                 </div>
 
@@ -984,21 +1027,23 @@
                     @forelse ($cameraList as $camera)
                         @php
                             $rawStatus = strtolower((string) ($camera->status ?? 'tersedia'));
-                            $normalizedStatus = $rawStatus === 'disewa' ? 'tersewa' : $rawStatus;
-                            $statusLabel = match ($normalizedStatus) {
-                                'perbaikan' => 'Perbaikan',
-                                'tersewa'   => 'Tersewa',
-                                default     => 'Tersedia',
+                            $statusLabel = (string) ($camera->status ?? 'Tersedia');
+                            $statusClass = match ($rawStatus) {
+                                'perbaikan'        => 'status-perbaikan',
+                                'tersewa', 'disewa'=> 'status-tersewa',
+                                default            => 'status-tersedia',
                             };
-                            $statusClass = match ($normalizedStatus) {
-                                'perbaikan' => 'status-perbaikan',
-                                'tersewa'   => 'status-tersewa',
-                                default     => 'status-tersedia',
-                            };
-                            $photoUrl = $resolvePhotoUrl($camera->foto ?? null);
-                            $specText = $camera->spesifikasi ?? $camera->deskripsi ?? 'Belum ada spesifikasi ringkas.';
+                            $filterStatusVal = $rawStatus === 'disewa' ? 'tersewa' : $rawStatus;
+                            $photoUrl = $resolvePhotoUrl($camera);
+                            $specText = $camera->deskripsi ?? $camera->spesifikasi ?? 'Belum ada spesifikasi ringkas.';
                             $editActionUrl = \Illuminate\Support\Facades\Route::has('admin.cameras.update')
-                                ? route('admin.cameras.update', $camera->id)
+                                ? route('admin.cameras.update', $camera)
+                                : url('/admin/cameras/' . $camera->id);
+                            $editPageUrl = \Illuminate\Support\Facades\Route::has('admin.cameras.edit')
+                                ? route('admin.cameras.edit', $camera)
+                                : null;
+                            $deleteActionUrl = \Illuminate\Support\Facades\Route::has('admin.cameras.destroy')
+                                ? route('admin.cameras.destroy', $camera)
                                 : url('/admin/cameras/' . $camera->id);
                         @endphp
 
@@ -1007,7 +1052,7 @@
                                  data-nama="{{ strtolower($camera->nama ?? '') }}"
                                  data-merek="{{ strtolower($camera->merek ?? '') }}"
                                  data-spec="{{ strtolower($specText) }}"
-                                 data-status="{{ $normalizedStatus }}">
+                                 data-status="{{ $filterStatusVal }}">
                             <div class="cam-thumb-wrap">
                                 <img src="{{ $photoUrl }}"
                                      alt="{{ $camera->nama }}"
@@ -1021,38 +1066,56 @@
                                     @if (!empty($camera->merek))
                                         <span class="cam-unit-brand">{{ $camera->merek }}</span>
                                     @endif
+                                    @if (isset($camera->active_bookings_count))
+                                        <span class="cam-unit-brand">Transaksi Aktif: {{ $camera->active_bookings_count }}</span>
+                                    @endif
                                 </div>
                                 <div class="cam-unit-price">
                                     Rp {{ number_format((int) ($camera->harga_per_hari ?? 0), 0, ',', '.') }} / hari
                                 </div>
-                                <p class="cam-unit-spec">{{ \Illuminate\Support\Str::limit($specText, 110) }}</p>
+                                <p class="cam-unit-spec">{{ \Illuminate\Support\Str::limit((string) $specText, 110) }}</p>
                             </div>
 
                             <div class="cam-unit-actions">
                                 <span class="cam-status-badge {{ $statusClass }}">{{ $statusLabel }}</span>
-                                <button type="button"
-                                        class="cam-edit-btn js-edit-camera-btn"
-                                        data-id="{{ $camera->id }}"
-                                        data-action="{{ $editActionUrl }}"
-                                        data-nama="{{ $camera->nama }}"
-                                        data-merek="{{ $camera->merek ?? '' }}"
-                                        data-harga="{{ (int) ($camera->harga_per_hari ?? 0) }}"
-                                        data-status="{{ $normalizedStatus }}"
-                                        data-deskripsi="{{ $camera->spesifikasi ?? $camera->deskripsi ?? '' }}"
-                                        data-foto="{{ $photoUrl }}">
-                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-                                    </svg>
-                                    Edit
-                                </button>
+                                <div class="cam-unit-action-row">
+                                    <button type="button"
+                                            class="cam-edit-btn js-edit-camera-btn"
+                                            data-id="{{ $camera->id }}"
+                                            data-action="{{ $editActionUrl }}"
+                                            data-nama="{{ $camera->nama }}"
+                                            data-merek="{{ $camera->merek ?? '' }}"
+                                            data-harga="{{ (int) ($camera->harga_per_hari ?? 0) }}"
+                                            data-status="{{ $camera->status ?? 'Tersedia' }}"
+                                            data-deskripsi="{{ $camera->deskripsi ?? $camera->spesifikasi ?? '' }}"
+                                            data-foto="{{ $photoUrl }}">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                        </svg>
+                                        Edit
+                                    </button>
+                                    @if ($editPageUrl)
+                                        <a href="{{ $editPageUrl }}" class="cam-edit-btn" title="Buka halaman edit penuh">Form</a>
+                                    @endif
+                                    <form method="POST"
+                                          action="{{ $deleteActionUrl }}"
+                                          onsubmit="return confirm('Yakin ingin menghapus unit {{ addslashes($camera->nama) }}?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="cam-delete-btn" title="Hapus unit">Hapus</button>
+                                    </form>
+                                </div>
                             </div>
                         </article>
                     @empty
                         <div class="cam-empty-state">
                             <div class="cam-empty-icon">📷</div>
                             <h3 style="margin: 0 0 6px; color: var(--dc-text-heading);">Belum Ada Unit Kamera</h3>
-                            <p style="margin: 0; font-size: 0.86rem;">Gunakan form di samping untuk menambahkan unit kamera pertama Anda.</p>
+                            <p style="margin: 0 0 14px; font-size: 0.86rem;">Gunakan form di samping untuk menambahkan unit kamera pertama Anda.</p>
+                            @if ($createRoute)
+                                <a href="{{ $createRoute }}" class="cam-btn-primary-sm">+ Tambah Kamera Pertama</a>
+                            @endif
                         </div>
                     @endforelse
 
@@ -1148,7 +1211,8 @@
 
                         {{-- Pilihan Status --}}
                         @php
-                            $selectedStatus = old('status', $isEditMode ? ($editCamera->status === 'disewa' ? 'tersewa' : $editCamera->status) : 'tersedia');
+                            $selectedStatus = (string) old('status', $isEditMode ? $editCamera->status : 'Tersedia');
+                            $selectedStatusLower = strtolower($selectedStatus);
                         @endphp
                         <div class="cam-form-group">
                             <label for="camStatus" class="cam-label">
@@ -1158,9 +1222,9 @@
                                     name="status"
                                     class="cam-select @error('status') is-invalid @enderror"
                                     required>
-                                <option value="tersedia" {{ $selectedStatus === 'tersedia' ? 'selected' : '' }}>Tersedia</option>
-                                <option value="perbaikan" {{ $selectedStatus === 'perbaikan' ? 'selected' : '' }}>Perbaikan</option>
-                                <option value="tersewa" {{ $selectedStatus === 'tersewa' ? 'selected' : '' }}>Tersewa</option>
+                                <option value="Tersedia" {{ $selectedStatusLower === 'tersedia' ? 'selected' : '' }}>Tersedia</option>
+                                <option value="Perbaikan" {{ $selectedStatusLower === 'perbaikan' ? 'selected' : '' }}>Perbaikan</option>
+                                <option value="Tersewa" {{ in_array($selectedStatusLower, ['tersewa', 'disewa'], true) ? 'selected' : '' }}>Tersewa</option>
                             </select>
                             @error('status')
                                 <div class="cam-field-error">{{ $message }}</div>
@@ -1176,11 +1240,8 @@
                                       name="deskripsi"
                                       class="cam-textarea @error('deskripsi') is-invalid @enderror"
                                       placeholder="Contoh: 18MP APS-C, Layar Flip 180°, Wi-Fi Transfer, termasuk baterai, charger & memory card."
-                                      required>{{ old('deskripsi', $isEditMode ? ($editCamera->spesifikasi ?? $editCamera->deskripsi) : '') }}</textarea>
+                                      required>{{ old('deskripsi', $isEditMode ? ($editCamera->deskripsi ?? $editCamera->spesifikasi) : '') }}</textarea>
                             @error('deskripsi')
-                                <div class="cam-field-error">{{ $message }}</div>
-                            @enderror
-                            @error('spesifikasi')
                                 <div class="cam-field-error">{{ $message }}</div>
                             @enderror
                         </div>
@@ -1260,7 +1321,6 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    // Elemen Form & Mode Tambah/Edit
     const formEl = document.getElementById('cameraUnitForm');
     const formCard = document.getElementById('cameraFormCard');
     const formMethodInput = document.getElementById('cameraFormMethod');
@@ -1271,14 +1331,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const cancelEditBtn = document.getElementById('camCancelEditBtn');
     const addNewModeBtn = document.getElementById('btnAddNewMode');
 
-    // Elemen Input Field
     const namaInput = document.getElementById('camNama');
     const merekInput = document.getElementById('camMerek');
     const hargaInput = document.getElementById('camHarga');
     const statusSelect = document.getElementById('camStatus');
     const deskripsiTextarea = document.getElementById('camDeskripsi');
 
-    // Elemen Image Upload & Preview
     const fotoInput = document.getElementById('camFoto');
     const uploadZone = document.getElementById('fotoUploadZone');
     const previewImg = document.getElementById('fotoPreviewImg');
@@ -1287,7 +1345,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const fotoMetaInfo = document.getElementById('fotoMetaInfo');
     const fotoClientError = document.getElementById('fotoClientError');
 
-    // Elemen Filter Daftar Unit
     const searchInput = document.getElementById('unitSearchInput');
     const statusFilter = document.getElementById('unitStatusFilter');
     const unitItems = Array.from(document.querySelectorAll('.cam-unit-item'));
@@ -1406,7 +1463,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Drag & Drop Image Upload
     if (uploadZone && fotoInput) {
         ['dragenter', 'dragover'].forEach(function (eventName) {
             uploadZone.addEventListener(eventName, function (event) {
@@ -1435,7 +1491,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Switch ke Mode Tambah Baru
     function resetToCreateMode() {
         if (!formEl) return;
 
@@ -1446,7 +1501,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (namaInput) namaInput.value = '';
         if (merekInput) merekInput.value = '';
         if (hargaInput) hargaInput.value = '';
-        if (statusSelect) statusSelect.value = 'tersedia';
+        if (statusSelect) statusSelect.value = 'Tersedia';
         if (deskripsiTextarea) deskripsiTextarea.value = '';
         if (fotoInput) fotoInput.value = '';
 
@@ -1469,7 +1524,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (namaInput) namaInput.focus();
     }
 
-    // Switch ke Mode Edit dari Daftar Unit
     const editButtons = document.querySelectorAll('.js-edit-camera-btn');
     editButtons.forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1480,7 +1534,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const nama = btn.getAttribute('data-nama') || '';
             const merek = btn.getAttribute('data-merek') || '';
             const harga = btn.getAttribute('data-harga') || '';
-            const status = btn.getAttribute('data-status') || 'tersedia';
+            const rawStatus = (btn.getAttribute('data-status') || 'Tersedia').toLowerCase();
             const deskripsi = btn.getAttribute('data-deskripsi') || '';
             const fotoUrl = btn.getAttribute('data-foto') || '';
 
@@ -1491,7 +1545,15 @@ document.addEventListener('DOMContentLoaded', function () {
             if (namaInput) namaInput.value = nama;
             if (merekInput) merekInput.value = merek;
             if (hargaInput) hargaInput.value = harga;
-            if (statusSelect) statusSelect.value = status;
+            if (statusSelect) {
+                if (rawStatus === 'perbaikan') {
+                    statusSelect.value = 'Perbaikan';
+                } else if (rawStatus === 'tersewa' || rawStatus === 'disewa') {
+                    statusSelect.value = 'Tersewa';
+                } else {
+                    statusSelect.value = 'Tersedia';
+                }
+            }
             if (deskripsiTextarea) deskripsiTextarea.value = deskripsi;
             if (fotoInput) fotoInput.value = '';
 
@@ -1525,7 +1587,7 @@ document.addEventListener('DOMContentLoaded', function () {
         cancelEditBtn.addEventListener('click', resetToCreateMode);
     }
 
-    if (addNewModeBtn) {
+    if (addNewModeBtn && addNewModeBtn.tagName === 'BUTTON') {
         addNewModeBtn.addEventListener('click', function () {
             resetToCreateMode();
             if (formCard) {
@@ -1534,7 +1596,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // Hilangkan highlight invalid saat mengetik
     [namaInput, merekInput, hargaInput, statusSelect, deskripsiTextarea].forEach(function (field) {
         if (!field) return;
         field.addEventListener('input', function () {
@@ -1545,7 +1606,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // Live Filter Daftar Unit (Search + Status)
     function applyUnitFilter() {
         const keyword = searchInput ? searchInput.value.trim().toLowerCase() : '';
         const statusVal = statusFilter ? statusFilter.value.trim().toLowerCase() : '';
