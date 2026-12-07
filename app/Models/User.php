@@ -36,7 +36,25 @@ class User extends Authenticatable
         return $this->hasMany(Booking::class);
     }
 
+<<<<<<< HEAD
     public function isPenyewa(): bool  { return $this->role === 'penyewa'; }
     public function isAdmin(): bool    { return $this->role === 'admin'; }
     public function isOwner(): bool    { return $this->role === 'owner'; }
 }
+=======
+    public function isPenyewa(): bool
+    {
+        return $this->role === 'penyewa';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function isOwner(): bool
+    {
+        return $this->role === 'owner';
+    }
+}
+>>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f

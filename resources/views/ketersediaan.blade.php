@@ -2,14 +2,14 @@
 @section('title', 'Pilih Jadwal Sewa - Digicam Padang')
 
 @section('content')
-<section class="section">
+<section class="section" style="padding-top: 24px;">
     <div class="container">
         <h2>Pemilihan Jadwal & Rencana Sewa</h2>
         <p class="sub">Tentukan unit kamera favoritmu serta tanggal dan jam mulai hingga pengembalian sewa. Setelah itu, hubungi admin via WhatsApp untuk konfirmasi dan pembayaran.</p>
 
         @guest
-        {{-- US-1008: Form booking hanya terbuka setelah login --}}
-        <div class="auth-card" style="max-width: 580px; margin: 0 auto; text-align: center;">
+        {{-- Form terkunci jika belum login --}}
+        <div class="auth-card" style="max-width: 580px; margin: 40px auto; text-align: center;">
             <div style="font-size: 3rem; margin-bottom: 12px;">🔒</div>
             <h3 style="font-size: 1.4rem; color: var(--color-text-heading); margin-bottom: 12px;">
                 Form Jadwal Terkunci
@@ -30,62 +30,33 @@
             </div>
         </div>
         @else
-        {{-- US-1003 & US-1008: Form terbuka untuk pengguna terautentikasi --}}
-        <div style="max-width: 620px; margin: 0 auto;">
-            <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px 20px; margin-bottom: 24px; display: flex; align-items: center; justify-content: space-between;">
+        {{-- Tampilan Cek Ketersediaan Persis Sesuai Mockup --}}
+        <div style="max-width: 630px; margin: 0 auto;">
+            {{-- Top Meta Info --}}
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding: 0 4px; font-size: 0.88rem;">
                 <div>
-                    <span style="font-size: 0.85rem; color: var(--color-text-muted);">Penyewa:</span>
+                    <span style="color: var(--color-text-muted);">Penyewa:</span>
                     <strong style="color: var(--color-text-heading); margin-left: 6px;">{{ Auth::user()->name }}</strong>
                 </div>
-                <span class="badge tersedia" style="position: static; font-size: 0.72rem;">Akun Terverifikasi</span>
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--color-text-muted);">
+                    <span>⏰ Waktu Sekarang: <strong id="realtimeClock" style="color: var(--color-text-heading); font-family: monospace; font-size: 0.9rem;">--:--:-- WIB</strong></span>
+                    <span class="badge-online">Online</span>
+                </div>
             </div>
 
-            @if(session('rencana_sewa'))
-            <div style="background: var(--gradient-card); border: 1px solid var(--color-success); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 28px; box-shadow: var(--shadow-md);">
-                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                    <span style="font-size: 1.5rem;">🎉</span>
-                    <h3 style="margin: 0; color: var(--color-success); font-size: 1.15rem;">Rencana Sewa Tervalidasi</h3>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; font-size: 0.9rem; margin-bottom: 18px;">
-                    <div>
-                        <span style="color: var(--color-text-muted); display: block; font-size: 0.8rem;">Kamera</span>
-                        <strong style="color: var(--color-text-heading);">{{ session('rencana_sewa.camera.nama') }}</strong>
-                    </div>
-                    <div>
-                        <span style="color: var(--color-text-muted); display: block; font-size: 0.8rem;">Total Durasi</span>
-                        <strong style="color: var(--color-gold);">{{ session('rencana_sewa.durasi_jam') }} Jam</strong>
-                    </div>
-                    <div>
-                        <span style="color: var(--color-text-muted); display: block; font-size: 0.8rem;">Mulai Sewa</span>
-                        <span>{{ session('rencana_sewa.mulai') }}</span>
-                    </div>
-                    <div>
-                        <span style="color: var(--color-text-muted); display: block; font-size: 0.8rem;">Pengembalian</span>
-                        <span>{{ session('rencana_sewa.kembali') }}</span>
-                    </div>
-                    <div style="grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--color-border); display: flex; justify-content: space-between; align-items: center;">
-                        <span style="color: var(--color-text-muted);">Estimasi Biaya:</span>
-                        <strong style="font-size: 1.2rem; color: var(--color-gold);">Rp {{ number_format(session('rencana_sewa.estimasi_harga'), 0, ',', '.') }}</strong>
-                    </div>
-                </div>
-
-                {{-- Setelah validasi, redirect ke form booking (flow baru Sprint 2) --}}
-                <div style="background: rgba(255,127,162,0.08); border: 1px solid rgba(255,127,162,0.25); border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 14px; font-size: 0.84rem; color: var(--color-text-muted);">
-                    ✅ <strong>Jadwal valid!</strong> Klik tombol di bawah untuk melengkapi form booking dan metode pembayaran DP.
-                </div>
-
-                <a href="{{ route('booking.form') }}" class="btn" style="width: 100%;">
-                    📋 Lanjut ke Form Booking
-                </a>
+            @if(session('error'))
+            <div style="background: rgba(231, 76, 60, 0.12); border: 1px solid rgba(231, 76, 60, 0.3); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 18px; color: var(--color-error); font-size: 0.88rem;">
+                {{ session('error') }}
             </div>
             @endif
 
-            <form class="form-box" style="max-width: 100%;" method="POST" action="{{ route('cek.validate') }}" id="scheduleForm">
+            <form class="form-box" style="max-width: 100%; background: #FFFFFF; border-radius: 20px; box-shadow: 0 8px 30px rgba(255, 127, 162, 0.12); padding: 28px 26px; border: 1px solid rgba(255, 127, 162, 0.2);" method="POST" action="{{ route('cek.validate') }}" id="scheduleForm">
                 @csrf
 
-                <div>
-                    <label for="camera_id">Pilih Kamera</label>
-                    <select id="camera_id" name="camera_id" required>
+                {{-- 1. Pilih Kamera --}}
+                <div style="margin-bottom: 16px;">
+                    <label for="camera_id" style="font-weight: 600; font-size: 0.9rem; margin-bottom: 8px; display: block;">Pilih Kamera</label>
+                    <select id="camera_id" name="camera_id" required style="width: 100%; border-radius: 12px; padding: 12px 14px; border: 1px solid rgba(255, 127, 162, 0.35); background: #FFFDFE;">
                         <option value="">-- Pilih kamera --</option>
                         @foreach($cameras as $c)
                             <option value="{{ $c->id }}"
@@ -97,242 +68,314 @@
                         @endforeach
                     </select>
                     @error('camera_id')
-                        <div class="auth-error">{{ $message }}</div>
+                        <div class="auth-error" style="color: var(--color-error); font-size: 0.82rem; margin-top: 6px;">{{ $message }}</div>
                     @enderror
                 </div>
 
-                {{-- Fast Track Durasi Sewa Sesuai Price List Resmi --}}
-                <div class="fast-track-container" id="fastTrackContainer" style="display: none;">
-                    <div class="fast-track-header">
-                        <span class="fast-track-title">⚡ Fast Track Durasi Sewa (Pricelist Resmi)</span>
-                        <span class="fast-track-subtitle" id="fastTrackSubtitle">Klik durasi untuk otomatis hitung waktu kembali</span>
-                    </div>
-                    <div class="fast-track-grid" id="fastTrackGrid">
-                        {{-- Diisi otomatis oleh JavaScript sesuai kamera yang dipilih --}}
-                    </div>
-                </div>
-
-                {{-- Tanggal & Jam Mulai Sewa --}}
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;">
+                {{-- 2. Tanggal & Jam Mulai Sewa --}}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                     <div>
-                        <label for="tanggal_mulai" style="margin-top: 0;">Tanggal Mulai Sewa</label>
+                        <label for="tanggal_mulai" style="font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; display: block;">Tanggal Mulai Sewa</label>
                         <input type="date" id="tanggal_mulai" name="tanggal_mulai"
                                min="{{ date('Y-m-d') }}"
-                               value="{{ old('tanggal_mulai', date('Y-m-d')) }}" required>
+                               value="{{ old('tanggal_mulai', date('Y-m-d')) }}" required
+                               style="width: 100%; border-radius: 12px; padding: 11px 14px; border: 1px solid rgba(255, 127, 162, 0.35); background: #FFFDFE;">
                         @error('tanggal_mulai')
-                            <div class="auth-error">{{ $message }}</div>
+                            <div class="auth-error" style="color: var(--color-error); font-size: 0.82rem; margin-top: 4px;">{{ $message }}</div>
                         @enderror
                     </div>
                     <div>
-                        <label for="jam_mulai" style="margin-top: 0;">Jam Mulai Sewa</label>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                            <label for="jam_mulai" style="font-weight: 600; font-size: 0.86rem; margin: 0;">Jam Mulai Sewa</label>
+                            <button type="button" id="btnSetJamSekarang" style="background: none; border: none; color: #FF7FA2; font-size: 0.78rem; font-weight: 600; cursor: pointer; padding: 0;">⚡ Set Jam Sekarang</button>
+                        </div>
                         <input type="time" id="jam_mulai" name="jam_mulai"
-                               value="{{ old('jam_mulai', now('Asia/Jakarta')->format('H:i')) }}" required>
+                               value="{{ old('jam_mulai', now('Asia/Jakarta')->format('H:i')) }}" required
+                               style="width: 100%; border-radius: 12px; padding: 11px 14px; border: 1px solid rgba(255, 127, 162, 0.35); background: #FFFDFE;">
                         @error('jam_mulai')
-                            <div class="auth-error">{{ $message }}</div>
+                            <div class="auth-error" style="color: var(--color-error); font-size: 0.82rem; margin-top: 4px;">{{ $message }}</div>
                         @enderror
                     </div>
                 </div>
 
-                {{-- Tanggal & Jam Pengembalian (US-1003) --}}
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px;">
+                {{-- 3. Tanggal Mulai Sewa (Tgl/Bln/Thn) --}}
+                <div style="margin-bottom: 16px;">
+                    <label for="tanggal_mulai_formatted" style="font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; display: block;">Tanggal Mulai Sewa (Tgl/Bln/Thn)</label>
+                    <div style="position: relative;">
+                        <input type="text" id="tanggal_mulai_formatted" readonly
+                               style="width: 100%; border-radius: 12px; padding: 11px 40px 11px 14px; border: 1px solid rgba(255, 127, 162, 0.3); background: #FFFDFE; cursor: default; font-weight: 500;">
+                        <span style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 1.1rem;">🗓️</span>
+                    </div>
+                    <div id="tanggal_mulai_text" style="color: #FF7FA2; font-size: 0.82rem; margin-top: 5px; font-weight: 500;">
+                        📅 --
+                    </div>
+                </div>
+
+                {{-- 4. Pilihan Cepat Durasi (Sesuai Pricelist Kamera) --}}
+                <div class="durasi-pill-container">
+                    <div class="durasi-pill-title">
+                        💡 Pilihan Cepat Durasi (Sesuai Pricelist Kamera):
+                    </div>
+                    <div class="durasi-pill-grid" id="durasiPillGrid">
+                        <button type="button" class="durasi-pill" data-hours="3">+3 Jam</button>
+                        <button type="button" class="durasi-pill" data-hours="6">+6 Jam</button>
+                        <button type="button" class="durasi-pill" data-hours="8">+8 Jam</button>
+                        <button type="button" class="durasi-pill" data-hours="12">+12 Jam</button>
+                        <button type="button" class="durasi-pill active" data-hours="24">+24 Jam (1 Hari)</button>
+                        <button type="button" class="durasi-pill" data-hours="48">+48 Jam (2 Hari)</button>
+                        <button type="button" class="durasi-pill" data-hours="72">+72 Jam (3 Hari)</button>
+                    </div>
+                </div>
+
+                {{-- 5. Tanggal & Jam Pengembalian --}}
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; margin-top: 14px;">
                     <div>
-                        <label for="tanggal_kembali" style="margin-top: 0;">Tanggal Pengembalian</label>
+                        <label for="tanggal_kembali" style="font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; display: block;">Tanggal Pengembalian</label>
                         <input type="date" id="tanggal_kembali" name="tanggal_kembali"
                                min="{{ date('Y-m-d') }}"
-                               value="{{ old('tanggal_kembali', date('Y-m-d', strtotime('+1 day'))) }}" required>
+                               value="{{ old('tanggal_kembali', date('Y-m-d', strtotime('+1 day'))) }}" required
+                               style="width: 100%; border-radius: 12px; padding: 11px 14px; border: 1px solid rgba(255, 127, 162, 0.35); background: #FFFDFE;">
                         @error('tanggal_kembali')
-                            <div class="auth-error">{{ $message }}</div>
+                            <div class="auth-error" style="color: var(--color-error); font-size: 0.82rem; margin-top: 4px;">{{ $message }}</div>
                         @enderror
                     </div>
                     <div>
-                        <label for="jam_kembali" style="margin-top: 0;">Jam Pengembalian</label>
+                        <label for="jam_kembali" style="font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; display: block;">Jam Pengembalian</label>
                         <input type="time" id="jam_kembali" name="jam_kembali"
-                               value="{{ old('jam_kembali', now('Asia/Jakarta')->addHours(3)->format('H:i')) }}" required>
+                               value="{{ old('jam_kembali', now('Asia/Jakarta')->format('H:i')) }}" required
+                               style="width: 100%; border-radius: 12px; padding: 11px 14px; border: 1px solid rgba(255, 127, 162, 0.35); background: #FFFDFE;">
                         @error('jam_kembali')
-                            <div class="auth-error">{{ $message }}</div>
+                            <div class="auth-error" style="color: var(--color-error); font-size: 0.82rem; margin-top: 4px;">{{ $message }}</div>
                         @enderror
+                    </div>
+                </div>
+
+                {{-- 6. Tanggal Pengembalian (Tgl/Bln/Thn) --}}
+                <div style="margin-bottom: 18px;">
+                    <label for="tanggal_kembali_formatted" style="font-weight: 600; font-size: 0.86rem; margin-bottom: 6px; display: block;">Tanggal Pengembalian (Tgl/Bln/Thn)</label>
+                    <div style="position: relative;">
+                        <input type="text" id="tanggal_kembali_formatted" readonly
+                               style="width: 100%; border-radius: 12px; padding: 11px 40px 11px 14px; border: 1px solid rgba(255, 127, 162, 0.3); background: #FFFDFE; cursor: default; font-weight: 500;">
+                        <span style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); pointer-events: none; font-size: 1.1rem;">🗓️</span>
+                    </div>
+                    <div id="tanggal_kembali_text" style="color: #FF7FA2; font-size: 0.82rem; margin-top: 5px; font-weight: 500;">
+                        📅 --
                     </div>
                 </div>
 
                 {{-- Feedback Validasi Real-time --}}
-                <div id="validationFeedback" style="margin-top: 20px; padding: 14px 18px; border-radius: var(--radius-md); display: none; font-size: 0.88rem;"></div>
+                <div id="validationFeedback" style="margin-top: 14px; padding: 12px 16px; border-radius: var(--radius-md); display: none; font-size: 0.86rem;"></div>
 
-                <button type="submit" class="btn" id="submitBtn" style="margin-top: 24px; width: 100%;">
-                    ✅ Hitung Estimasi & Lanjut ke Form Booking
+                {{-- 7. Submit Button --}}
+                <button type="submit" class="btn" id="submitBtn" style="margin-top: 18px; width: 100%; border-radius: 25px; padding: 14px; font-weight: 700; font-size: 0.95rem; background: #FF7FA2; color: #FFFFFF; box-shadow: 0 4px 14px rgba(255, 127, 162, 0.35);">
+                    ✔ Validasi & Tentukan Rencana Sewa
                 </button>
             </form>
         </div>
 
         <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const cameraSelect = document.getElementById('camera_id');
-            const ftContainer  = document.getElementById('fastTrackContainer');
-            const ftGrid       = document.getElementById('fastTrackGrid');
-            const ftSubtitle   = document.getElementById('fastTrackSubtitle');
-            const tglMulai     = document.getElementById('tanggal_mulai');
-            const jamMulai     = document.getElementById('jam_mulai');
-            const tglKembali   = document.getElementById('tanggal_kembali');
-            const jamKembali   = document.getElementById('jam_kembali');
-            const feedback     = document.getElementById('validationFeedback');
-            const submitBtn    = document.getElementById('submitBtn');
+            const clockEl       = document.getElementById('realtimeClock');
+            const btnSetNow     = document.getElementById('btnSetJamSekarang');
+            const tglMulai      = document.getElementById('tanggal_mulai');
+            const jamMulai      = document.getElementById('jam_mulai');
+            const tglKembali    = document.getElementById('tanggal_kembali');
+            const jamKembali    = document.getElementById('jam_kembali');
+            const tglMulaiFmt   = document.getElementById('tanggal_mulai_formatted');
+            const tglMulaiTxt   = document.getElementById('tanggal_mulai_text');
+            const tglKembaliFmt = document.getElementById('tanggal_kembali_formatted');
+            const tglKembaliTxt = document.getElementById('tanggal_kembali_text');
+            const pills         = document.querySelectorAll('.durasi-pill');
+            const feedback      = document.getElementById('validationFeedback');
+            const submitBtn     = document.getElementById('submitBtn');
+            const cameraSelect  = document.getElementById('camera_id');
 
-            // Data resmi durasi & tarif per kamera sesuai Price List @digicampadang_
-            const cameraPriceLists = {
-                1: { // Canon EOS M10 (dimulai dari 3 jam)
-                    name: 'Canon EOS M10',
-                    tiers: [
-                        { hours: 3,  label: '3 Jam',  price: 'Rp 30.000', rawPrice: 30000 },
-                        { hours: 6,  label: '6 Jam',  price: 'Rp 50.000', rawPrice: 50000 },
-                        { hours: 8,  label: '8 Jam',  price: 'Rp 65.000', rawPrice: 65000 },
-                        { hours: 12, label: '12 Jam', price: 'Rp 80.000', rawPrice: 80000 },
-                        { hours: 24, label: '24 Jam', price: 'Rp 100.000', rawPrice: 100000 },
-                    ]
-                },
-                2: { // Sony Cybershot W320 (dimulai dari 6 jam)
-                    name: 'Sony Cybershot W320',
-                    tiers: [
-                        { hours: 6,  label: '6 Jam',   price: 'Rp 25.000', rawPrice: 25000 },
-                        { hours: 12, label: '12 Jam',  price: 'Rp 50.000', rawPrice: 50000 },
-                        { hours: 24, label: '24 Jam',  price: 'Rp 70.000', rawPrice: 70000 },
-                        { hours: 48, label: '48 Jam',  price: 'Rp 120.000', rawPrice: 120000 },
-                        { hours: 72, label: '3 Hari+', price: 'Rp 165.000', rawPrice: 165000 },
-                    ]
-                },
-                3: { // Kodak Pixpro FZ55 (dimulai dari 6 jam)
-                    name: 'Kodak Pixpro FZ55',
-                    tiers: [
-                        { hours: 6,  label: '6 Jam',  price: 'Rp 30.000', rawPrice: 30000 },
-                        { hours: 12, label: '12 Jam', price: 'Rp 60.000', rawPrice: 60000 },
-                        { hours: 24, label: '24 Jam', price: 'Rp 80.000', rawPrice: 80000 },
-                    ]
+            const bulanIndo = [
+                'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+                'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+            ];
+
+            // 1. Live Ticking Clock (WIB)
+            function tickClock() {
+                const now = new Date();
+                const hrs = String(now.getHours()).padStart(2, '0');
+                const mins = String(now.getMinutes()).padStart(2, '0');
+                const secs = String(now.getSeconds()).padStart(2, '0');
+                if (clockEl) {
+                    clockEl.textContent = `${hrs}:${mins}:${secs} WIB`;
                 }
-            };
+            }
+            setInterval(tickClock, 1000);
+            tickClock();
 
-            // Render tombol Fast Track sesuai kamera yang dipilih
-            function renderFastTrack() {
-                const camId = parseInt(cameraSelect.value);
-                const camData = cameraPriceLists[camId];
-
-                if (!camData) {
-                    ftContainer.style.display = 'none';
-                    ftGrid.innerHTML = '';
-                    return;
+            // 2. Format tanggal ke format DD/MM/YYYY dan label teks bahasa Indonesia
+            function updateFormattedDates() {
+                if (tglMulai && tglMulai.value) {
+                    const parts = tglMulai.value.split('-');
+                    if (parts.length === 3) {
+                        const y = parts[0], m = parseInt(parts[1], 10), d = parseInt(parts[2], 10);
+                        if (tglMulaiFmt) tglMulaiFmt.value = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+                        if (tglMulaiTxt) tglMulaiTxt.textContent = `📅 ${d} ${bulanIndo[m - 1]} ${y}`;
+                    }
                 }
-
-                ftSubtitle.textContent = `Pilihan paket resmi untuk ${camData.name}`;
-                ftGrid.innerHTML = '';
-
-                camData.tiers.forEach(tier => {
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'fast-track-btn';
-                    btn.setAttribute('data-hours', tier.hours);
-                    btn.innerHTML = `<span>⚡ ${tier.label}</span> <span class="ft-price">${tier.price}</span>`;
-
-                    btn.addEventListener('click', function(e) {
-                        e.preventDefault();
-                        applyFastTrack(tier.hours, btn, tier.price);
-                    });
-
-                    ftGrid.appendChild(btn);
-                });
-
-                ftContainer.style.display = 'block';
+                if (tglKembali && tglKembali.value) {
+                    const parts = tglKembali.value.split('-');
+                    if (parts.length === 3) {
+                        const y = parts[0], m = parseInt(parts[1], 10), d = parseInt(parts[2], 10);
+                        if (tglKembaliFmt) tglKembaliFmt.value = `${String(d).padStart(2, '0')}/${String(m).padStart(2, '0')}/${y}`;
+                        if (tglKembaliTxt) tglKembaliTxt.textContent = `📅 ${d} ${bulanIndo[m - 1]} ${y}`;
+                    }
+                }
             }
 
-            // Terapkan penambahan jam secara instan
-            function applyFastTrack(hours, activeBtn, formattedPrice) {
+            // 3. Durasi yang valid per kamera berdasarkan Price List resmi @digicampadang_
+            const cameraDurations = {
+                1: [3, 6, 8, 12, 24],   // Canon EOS M10
+                2: [6, 12, 24, 48, 72], // Sony Cybershot W320
+                3: [6, 12, 24],         // Kodak Pixpro FZ55
+            };
+
+            function updateAvailableDurations() {
+                const camId = parseInt(cameraSelect.value, 10);
+                const validHours = cameraDurations[camId] || [3, 6, 8, 12, 24, 48, 72];
+
+                let hasActiveValid = false;
+
+                pills.forEach(pill => {
+                    const hours = parseInt(pill.getAttribute('data-hours'), 10);
+                    if (validHours.includes(hours)) {
+                        pill.disabled = false;
+                        pill.classList.remove('disabled');
+                        if (pill.classList.contains('active')) {
+                            hasActiveValid = true;
+                        }
+                    } else {
+                        pill.disabled = true;
+                        pill.classList.add('disabled');
+                        pill.classList.remove('active');
+                    }
+                });
+
+                if (!hasActiveValid) {
+                    const fallbackHours = validHours.includes(24) ? 24 : validHours[0];
+                    const targetPill = document.querySelector(`.durasi-pill[data-hours="${fallbackHours}"]`);
+                    if (targetPill) {
+                        targetPill.classList.add('active');
+                        applyDuration(fallbackHours);
+                    }
+                }
+            }
+
+            cameraSelect.addEventListener('change', function() {
+                updateAvailableDurations();
+                validateSchedule();
+            });
+
+            // 4. Hitung tanggal & jam kembali berdasarkan durasi jam yang dipilih
+            function applyDuration(hours) {
                 if (!tglMulai.value || !jamMulai.value) {
-                    const today = new Date();
-                    tglMulai.value = today.toISOString().split('T')[0];
-                    jamMulai.value = String(today.getHours()).padStart(2, '0') + ':00';
+                    const now = new Date();
+                    tglMulai.value = now.toISOString().split('T')[0];
+                    jamMulai.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
                 }
 
                 const start = new Date(`${tglMulai.value}T${jamMulai.value}`);
+                if (isNaN(start.getTime())) return;
+
                 const end = new Date(start.getTime() + hours * 60 * 60 * 1000);
+                const ey = end.getFullYear();
+                const em = String(end.getMonth() + 1).padStart(2, '0');
+                const ed = String(end.getDate()).padStart(2, '0');
+                tglKembali.value = `${ey}-${em}-${ed}`;
 
-                const year = end.getFullYear();
-                const month = String(end.getMonth() + 1).padStart(2, '0');
-                const day = String(end.getDate()).padStart(2, '0');
-                tglKembali.value = `${year}-${month}-${day}`;
+                const eHrs = String(end.getHours()).padStart(2, '0');
+                const eMins = String(end.getMinutes()).padStart(2, '0');
+                jamKembali.value = `${eHrs}:${eMins}`;
 
-                const hrs = String(end.getHours()).padStart(2, '0');
-                const mins = String(end.getMinutes()).padStart(2, '0');
-                jamKembali.value = `${hrs}:${mins}`;
-
-                // Tandai tombol yang aktif
-                document.querySelectorAll('.fast-track-btn').forEach(b => b.classList.remove('active'));
-                if (activeBtn) activeBtn.classList.add('active');
-
-                validateScheduleClient(formattedPrice);
+                updateFormattedDates();
+                validateSchedule();
             }
 
-            function validateScheduleClient(presetPrice = null) {
+            // 5. Klik tombol pill durasi
+            pills.forEach(pill => {
+                pill.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    if (this.disabled || this.classList.contains('disabled')) return;
+                    pills.forEach(p => p.classList.remove('active'));
+                    this.classList.add('active');
+                    const hours = parseInt(this.getAttribute('data-hours'), 10);
+                    applyDuration(hours);
+                });
+            });
+
+            // 6. Tombol "⚡ Set Jam Sekarang"
+            if (btnSetNow) {
+                btnSetNow.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const now = new Date();
+                    const y = now.getFullYear();
+                    const m = String(now.getMonth() + 1).padStart(2, '0');
+                    const d = String(now.getDate()).padStart(2, '0');
+                    tglMulai.value = `${y}-${m}-${d}`;
+                    jamMulai.value = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+                    const activePill = document.querySelector('.durasi-pill.active');
+                    const hours = activePill ? parseInt(activePill.getAttribute('data-hours'), 10) : 24;
+                    applyDuration(hours);
+                });
+            }
+
+            // 7. Validasi real-time
+            function validateSchedule() {
                 if (!tglMulai.value || !jamMulai.value || !tglKembali.value || !jamKembali.value) {
-                    feedback.style.display = 'none';
+                    if (feedback) feedback.style.display = 'none';
                     return;
                 }
 
                 const start = new Date(`${tglMulai.value}T${jamMulai.value}`);
                 const end = new Date(`${tglKembali.value}T${jamKembali.value}`);
 
-                // Validasi tanggal kembali tidak boleh sebelum tanggal mulai (US-1003)
                 if (end <= start) {
-                    feedback.style.display = 'block';
-                    feedback.style.background = 'rgba(231, 76, 60, 0.12)';
-                    feedback.style.border = '1px solid rgba(231, 76, 60, 0.3)';
-                    feedback.style.color = 'var(--color-error)';
-                    feedback.innerHTML = '⚠️ <strong>Validasi Pengembalian:</strong> Tanggal dan jam pengembalian harus setelah waktu mulai sewa!';
-                    submitBtn.disabled = true;
-                    submitBtn.style.opacity = '0.6';
+                    if (feedback) {
+                        feedback.style.display = 'block';
+                        feedback.style.background = 'rgba(231, 76, 60, 0.12)';
+                        feedback.style.border = '1px solid rgba(231, 76, 60, 0.3)';
+                        feedback.style.color = 'var(--color-error)';
+                        feedback.innerHTML = '⚠️ <strong>Validasi Pengembalian:</strong> Tanggal dan jam pengembalian harus setelah waktu mulai sewa!';
+                    }
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.style.opacity = '0.6';
+                    }
                     return;
                 }
 
-                // Hitung durasi jam
-                const diffMs = end - start;
-                const hours = Math.round(diffMs / (1000 * 60 * 60));
-
-                let priceText = '';
-                const camId = parseInt(cameraSelect.value);
-                if (camId && cameraPriceLists[camId]) {
-                    const matchTier = cameraPriceLists[camId].tiers.find(t => t.hours === hours);
-                    if (matchTier) {
-                        priceText = ` • <strong>Estimasi Biaya: ${matchTier.price}</strong>`;
-                    }
+                if (feedback) {
+                    feedback.style.display = 'none';
                 }
-
-                feedback.style.display = 'block';
-                feedback.style.background = 'rgba(46, 204, 113, 0.12)';
-                feedback.style.border = '1px solid rgba(46, 204, 113, 0.3)';
-                feedback.style.color = 'var(--color-success)';
-                feedback.innerHTML = `✅ <strong>Jadwal Valid:</strong> Durasi sewa terhitung <strong>${hours} Jam</strong> (${(hours / 24).toFixed(1)} hari)${priceText}. Silakan klik tombol di bawah.`;
-                submitBtn.disabled = false;
-                submitBtn.style.opacity = '1';
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.style.opacity = '1';
+                }
             }
-
-            // Event listener saat memilih kamera
-            cameraSelect.addEventListener('change', function() {
-                renderFastTrack();
-                validateScheduleClient();
-            });
 
             // Event listener input manual tanggal & jam
             [tglMulai, jamMulai, tglKembali, jamKembali].forEach(el => {
+                if (!el) return;
                 el.addEventListener('change', () => {
-                    document.querySelectorAll('.fast-track-btn').forEach(b => b.classList.remove('active'));
-                    validateScheduleClient();
+                    updateFormattedDates();
+                    validateSchedule();
                 });
                 el.addEventListener('input', () => {
-                    document.querySelectorAll('.fast-track-btn').forEach(b => b.classList.remove('active'));
-                    validateScheduleClient();
+                    updateFormattedDates();
+                    validateSchedule();
                 });
             });
 
-            // Inisialisasi awal jika kamera sudah terpilih
-            if (cameraSelect.value) {
-                renderFastTrack();
-            }
-            validateScheduleClient();
+            // Inisialisasi awal
+            updateFormattedDates();
+            updateAvailableDurations();
+            validateSchedule();
         });
         </script>
         @endguest

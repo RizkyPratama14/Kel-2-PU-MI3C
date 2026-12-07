@@ -8,8 +8,20 @@
         <p class="sub">Harap membaca dan memahami syarat serta aturan sewa sebelum melakukan pemesanan di @digicampadang_.</p>
 
         <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 36px;">
-            <a href="https://instagram.com/digicampadang_" target="_blank" rel="noopener" class="btn btn-outline" style="font-size: 0.88rem;">
-                📷 Instagram: @digicampadang_
+            <a href="https://instagram.com/digicampadang_" target="_blank" rel="noopener" class="btn btn-outline" style="font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px;">
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <defs>
+                        <linearGradient id="ig-gradient" x1="0%" y1="100%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#feda75"/>
+                            <stop offset="25%" stop-color="#fa7e1e"/>
+                            <stop offset="50%" stop-color="#d62976"/>
+                            <stop offset="75%" stop-color="#962fbf"/>
+                            <stop offset="100%" stop-color="#4f5bd5"/>
+                        </linearGradient>
+                    </defs>
+                    <path fill="url(#ig-gradient)" d="M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zM12 0C8.7 0 8.3 0 7.1.1 2.7.3.3 2.7.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.2 4.4 2.6 6.8 7 7 1.2.1 1.6.1 4.9.1s3.7 0 4.9-.1c4.4-.2 6.8-2.6 7-7 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.2-4.4-2.6-6.8-7-7C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.44 1.44 0 1 0 0 2.88 1.44 1.44 0 0 0 0-2.88z"/>
+                </svg>
+                Instagram: @digicampadang_
             </a>
             <a href="https://wa.me/6283181125461" target="_blank" rel="noopener" class="btn btn-wa" style="font-size: 0.88rem;">
                 💬 WhatsApp: +62 831-8112-5461

@@ -4,6 +4,11 @@
 @section('content')
 <section class="hero">
     <div class="container">
+        {{-- Logo GRENT Sewa Digicam Padang --}}
+        <div class="hero-logo-box">
+            <img src="{{ asset('images/logo-grent.png') }}" alt="GRENT Sewa Digicam Padang" class="hero-logo-img">
+        </div>
+
         <h1>Abadikan Setiap Momen Aesthetic & Seru di Padang</h1>
         <p>Sewa kamera digital favoritmu untuk hangout, liburan, dan wisuda. Cek ketersediaan secara real-time, booking praktis, dan harga ramah di kantong!</p>
         <div class="hero-btns">
