@@ -5,7 +5,10 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+<<<<<<< HEAD
+=======
 use Illuminate\Support\Facades\Schema;
+>>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f
 use Illuminate\Support\Str;
 
 class Booking extends Model
@@ -107,14 +110,27 @@ class Booking extends Model
      */
     public static function adaBentrok(int $unitId, $mulai, $selesai): bool
     {
+<<<<<<< HEAD
+        if (!\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
+            return false;
+        }
+=======
         if (!Schema::hasTable('bookings')) {
             return false;
         }
 
+>>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f
         return static::bentrokDengan($unitId, $mulai, $selesai)->exists();
     }
 
     /**
+<<<<<<< HEAD
+     * Generate kode booking unik: BK-YYYYMMDD-XXXX
+     */
+    public static function generateKode(): string
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
+=======
      * Tentukan status ketersediaan unit: "Tersedia" atau "Tersewa".
      *
      * Aturan bentrok (overlap):
@@ -147,6 +163,7 @@ class Booking extends Model
     public static function generateKode(): string
     {
         if (!Schema::hasTable('bookings')) {
+>>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f
             return 'BK-' . now('Asia/Jakarta')->format('Ymd') . '-' . strtoupper(Str::random(4));
         }
 
