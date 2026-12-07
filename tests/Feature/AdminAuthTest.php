@@ -52,7 +52,7 @@ class AdminAuthTest extends TestCase
         User::factory()->create([
             'email'    => 'user@example.com',
             'password' => Hash::make('password123'),
-            'role'     => 'user',
+            'role'     => 'penyewa',
         ]);
 
         $response = $this->post('/admin/login', [
@@ -94,7 +94,7 @@ class AdminAuthTest extends TestCase
         $response->assertRedirect('/login');
 
         // User biasa → akses ditolak
-        $user = User::factory()->create(['role' => 'user']);
+        $user = User::factory()->create(['role' => 'penyewa']);
         $response = $this->actingAs($user)->get('/admin');
         $response->assertRedirect(route('admin.login'));
     }
