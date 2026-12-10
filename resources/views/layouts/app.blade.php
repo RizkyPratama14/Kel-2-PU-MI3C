@@ -8,10 +8,17 @@
     <link rel="stylesheet" href="{{ asset('css/theme.css') }}">
 </head>
 <body>
+    @php
+        $isAdminPanel = Auth::check()
+            && Auth::user()->isAdmin()
+            && request()->routeIs('admin.*')
+            && ! request()->routeIs('admin.login');
+    @endphp
+
     <!-- Navbar -->
     <nav class="navbar">
         <div class="container">
-            <a href="{{ route('home') }}" class="logo">
+            <a href="{{ $isAdminPanel ? route('admin.dashboard') : route('home') }}" class="logo">
                 <img src="{{ asset('images/logo-grent.png') }}" alt="Logo" style="width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid rgba(255,127,162,0.4); vertical-align: middle;">
                 Digicam Padang
             </a>
@@ -19,11 +26,17 @@
                 <span></span><span></span><span></span>
             </button>
             <div class="nav-links" id="navLinks">
-                <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
-                <a href="{{ route('katalog') }}" class="{{ request()->routeIs('katalog*') ? 'active' : '' }}">Katalog</a>
-                <a href="{{ route('price') }}" class="{{ request()->routeIs('price') ? 'active' : '' }}">Price List</a>
-                <a href="{{ route('aturan') }}" class="{{ request()->routeIs('aturan') ? 'active' : '' }}">Aturan Sewa</a>
-                <a href="{{ route('cek') }}" class="{{ request()->routeIs('cek') ? 'active' : '' }}">Cek Ketersediaan</a>
+                @if($isAdminPanel)
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">🖥️ Dashboard Admin</a>
+                    <a href="{{ route('admin.cameras.index') }}" class="{{ request()->routeIs('admin.cameras.*') ? 'active' : '' }}">📷 Kelola Unit Kamera</a>
+                    <a href="{{ route('admin.transactions.index') }}" class="{{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">📋 Transaksi Masuk</a>
+                @else
+                    <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
+                    <a href="{{ route('katalog') }}" class="{{ request()->routeIs('katalog*') ? 'active' : '' }}">Katalog</a>
+                    <a href="{{ route('price') }}" class="{{ request()->routeIs('price') ? 'active' : '' }}">Price List</a>
+                    <a href="{{ route('aturan') }}" class="{{ request()->routeIs('aturan') ? 'active' : '' }}">Aturan Sewa</a>
+                    <a href="{{ route('cek') }}" class="{{ request()->routeIs('cek') ? 'active' : '' }}">Cek Ketersediaan</a>
+                @endif
                 <div class="nav-auth">
                     @auth
                         <div class="nav-user-menu">
@@ -40,24 +53,26 @@
                                     <span class="nav-dropdown-email">{{ Auth::user()->email }}</span>
                                 </div>
                                 <div class="nav-dropdown-divider"></div>
-                                @if(Auth::user()->isAdmin())
-                                    <a href="{{ route('admin.dashboard') }}" class="nav-dropdown-item">
-                                        🖥️ Dashboard Admin
-                                    </a>
-                                    <a href="{{ route('admin.cameras.index') }}" class="nav-dropdown-item">
-                                        📷 Kelola Unit Kamera
-                                    </a>
-                                    <a href="{{ route('admin.transactions.index') }}" class="nav-dropdown-item">
-                                        📋 Transaksi Masuk
-                                    </a>
-                                    <div class="nav-dropdown-divider"></div>
-                                @elseif(Auth::user()->isOwner())
-                                    <a href="{{ route('owner.dashboard') }}" class="nav-dropdown-item">
-                                        📊 Dashboard Owner
-                                    </a>
-                                    <div class="nav-dropdown-divider"></div>
+                                @if(! $isAdminPanel)
+                                    @if(Auth::user()->isAdmin())
+                                        <a href="{{ route('admin.dashboard') }}" class="nav-dropdown-item">
+                                            🖥️ Dashboard Admin
+                                        </a>
+                                        <a href="{{ route('admin.cameras.index') }}" class="nav-dropdown-item">
+                                            📷 Kelola Unit Kamera
+                                        </a>
+                                        <a href="{{ route('admin.transactions.index') }}" class="nav-dropdown-item">
+                                            📋 Transaksi Masuk
+                                        </a>
+                                        <div class="nav-dropdown-divider"></div>
+                                    @elseif(Auth::user()->isOwner())
+                                        <a href="{{ route('owner.dashboard') }}" class="nav-dropdown-item">
+                                            📊 Dashboard Owner
+                                        </a>
+                                        <div class="nav-dropdown-divider"></div>
+                                    @endif
                                 @endif
-                                <form method="POST" action="{{ route('logout') }}">
+                                <form method="POST" action="{{ $isAdminPanel ? route('admin.logout') : route('logout') }}">
                                     @csrf
                                     <button type="submit" class="nav-dropdown-item nav-logout-btn">
                                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
