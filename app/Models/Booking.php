@@ -5,14 +5,31 @@ namespace App\Models;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-<<<<<<< HEAD
-=======
 use Illuminate\Support\Facades\Schema;
->>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f
 use Illuminate\Support\Str;
 
 class Booking extends Model
 {
+    public const VERIFIKASI_STATUSES = [
+        'Menunggu Verifikasi',
+        'Disetujui',
+        'Ditolak',
+        'Selesai',
+    ];
+
+    public const ACTIVE_LOCK_STATUSES = [
+        'Menunggu Verifikasi',
+        'Disetujui',
+        'Aktif',
+        'Tersewa',
+    ];
+
+    public const REKAP_STATUSES = [
+        'Disetujui',
+        'Aktif',
+        'Selesai',
+    ];
+
     protected $fillable = [
         'kode_booking',
         'user_id',
@@ -43,13 +60,11 @@ class Booking extends Model
     protected static function booted(): void
     {
         static::saving(function (Booking $booking) {
-            $verifikasiStatuses = ['Menunggu Verifikasi', 'Disetujui', 'Ditolak', 'Selesai'];
-
             // Sinkronisasi status_verifikasi <-> status_booking dan catat status_updated_at saat berubah
             if ($booking->isDirty('status_verifikasi') && ! $booking->isDirty('status_booking')) {
                 $booking->status_booking = $booking->status_verifikasi;
             } elseif ($booking->isDirty('status_booking') && ! $booking->isDirty('status_verifikasi')) {
-                if (in_array($booking->status_booking, $verifikasiStatuses, true)) {
+                if (in_array($booking->status_booking, self::VERIFIKASI_STATUSES, true)) {
                     $booking->status_verifikasi = $booking->status_booking;
                 }
             }
@@ -63,6 +78,7 @@ class Booking extends Model
     }
 
     // ── Relasi ──────────────────────────────────────────────────────────────
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -76,18 +92,27 @@ class Booking extends Model
     // ── Scopes ──────────────────────────────────────────────────────────────
 
     /**
-     * Scope: booking yang mengunci slot (US-1004 & US-2003).
-     * Aktif = "Menunggu Verifikasi" / "Disetujui" / "Aktif"
+     * Scope: booking yang aktif mengunci slot jadwal (US-1004 & US-2003).
+     * Aktif = "Menunggu Verifikasi" / "Disetujui" / "Aktif" / "Tersewa"
      *       ATAU "Menunggu Pembayaran" + expired_at > now()
+     * Booking berstatus "Ditolak", "Selesai", "Dibatalkan", "Gagal" TIDAK mengunci jadwal.
      */
     public function scopeAktif($query)
     {
         return $query->where(function ($q) {
-            $q->whereIn('status_booking', ['Menunggu Verifikasi', 'Disetujui', 'Aktif'])
-                ->orWhere(fn ($sub) => $sub
-                    ->where('status_booking', 'Menunggu Pembayaran')
-                    ->where('expired_at', '>', now())
-                );
+            $q->where(function ($active) {
+                $active->whereIn('status_booking', self::ACTIVE_LOCK_STATUSES);
+
+                if (Schema::hasColumn('bookings', 'status_verifikasi')) {
+                    $active->where(function ($ver) {
+                        $ver->whereNull('status_verifikasi')
+                            ->orWhereNotIn('status_verifikasi', ['Ditolak', 'Selesai']);
+                    });
+                }
+            })->orWhere(fn ($sub) => $sub
+                ->where('status_booking', 'Menunggu Pembayaran')
+                ->where('expired_at', '>', now('Asia/Jakarta'))
+            );
         });
     }
 
@@ -103,43 +128,118 @@ class Booking extends Model
             ->where('selesai_at', '>', $mulai);
     }
 
+    /**
+     * Scope: booking yang masuk perhitungan rekap bulanan (Disetujui, Aktif, Selesai).
+     */
+    public function scopeMasukRekapBulanan($query, ?int $bulan = null, ?int $tahun = null)
+    {
+        $query->where(function ($q) {
+            $q->whereIn('status_booking', self::REKAP_STATUSES);
+
+            if (Schema::hasColumn('bookings', 'status_verifikasi')) {
+                $q->orWhereIn('status_verifikasi', ['Disetujui', 'Selesai']);
+            }
+        })->whereNotIn('status_booking', ['Ditolak', 'Dibatalkan', 'Gagal']);
+
+        if ($bulan !== null && $tahun !== null) {
+            $start = Carbon::create($tahun, $bulan, 1, 0, 0, 0, 'Asia/Jakarta')->startOfMonth();
+            $end   = $start->copy()->endOfMonth();
+            $query->whereBetween('mulai_at', [$start, $end]);
+        }
+
+        return $query;
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     /**
-     * Cek apakah slot sudah dipesan (US-1004).
+     * Hitung ringkasan rekap bulanan dari booking yang disetujui/selesai.
      */
-    public static function adaBentrok(int $unitId, $mulai, $selesai): bool
+    public static function hitungRekapBulanan(?int $bulan = null, ?int $tahun = null): array
     {
-<<<<<<< HEAD
-        if (!\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
-            return false;
-        }
-=======
-        if (!Schema::hasTable('bookings')) {
-            return false;
+        if (! Schema::hasTable('bookings')) {
+            return [
+                'total_transaksi'  => 0,
+                'total_pendapatan' => 0,
+                'total_durasi_jam' => 0,
+                'per_kamera'       => [],
+            ];
         }
 
->>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f
-        return static::bentrokDengan($unitId, $mulai, $selesai)->exists();
+        $now = now('Asia/Jakarta');
+        $targetBulan = $bulan ?? $now->month;
+        $targetTahun = $tahun ?? $now->year;
+
+        $rows = static::with('unit')
+            ->masukRekapBulanan($targetBulan, $targetTahun)
+            ->get();
+
+        $perKamera = $rows->groupBy('unit_id')->map(function ($group, $unitId) {
+            $first = $group->first();
+            return [
+                'unit_id'          => (int) $unitId,
+                'nama_kamera'      => $first?->unit?->nama ?? "Unit #{$unitId}",
+                'jumlah_sewa'      => $group->count(),
+                'total_durasi_jam' => (int) $group->sum('durasi_jam'),
+                'total_pendapatan' => (int) $group->sum('estimasi_harga'),
+            ];
+        })->values()->all();
+
+        return [
+            'bulan'            => $targetBulan,
+            'tahun'            => $targetTahun,
+            'total_transaksi'  => $rows->count(),
+            'total_pendapatan' => (int) $rows->sum('estimasi_harga'),
+            'total_durasi_jam' => (int) $rows->sum('durasi_jam'),
+            'per_kamera'       => $perKamera,
+        ];
     }
 
     /**
-<<<<<<< HEAD
-     * Generate kode booking unik: BK-YYYYMMDD-XXXX
+     * Cek apakah slot sudah dipesan atau unit sedang tidak tersedia (US-1004 & US-2002).
      */
-    public static function generateKode(): string
+    public static function adaBentrok(int $unitId, $mulai, $selesai, ?int $excludeBookingId = null): bool
     {
-        if (!\Illuminate\Support\Facades\Schema::hasTable('bookings')) {
-=======
-     * Tentukan status ketersediaan unit: "Tersedia" atau "Tersewa".
-     *
-     * Aturan bentrok (overlap):
-     * Dua rentang waktu [A, B) dan [C, D) dianggap bentrok jika:
-     *   mulai_A < selesai_B && selesai_A > mulai_B
+        if (Schema::hasTable('cameras')) {
+            $cameraStatus = Camera::where('id', $unitId)->value('status');
+            if ($cameraStatus !== null && strtolower(trim((string) $cameraStatus)) !== 'tersedia') {
+                return true;
+            }
+        }
+
+        if (! Schema::hasTable('bookings')) {
+            return false;
+        }
+
+        $query = static::bentrokDengan($unitId, $mulai, $selesai);
+        if ($excludeBookingId !== null) {
+            $query->where('id', '!=', $excludeBookingId);
+        }
+
+        return $query->exists();
+    }
+
+    /**
+     * Tentukan status ketersediaan unit: "Tersedia", "Tersewa", atau "Perbaikan".
      */
     public static function cekStatus(int $unitId, string $mulai, string $selesai): string
     {
-        return static::adaBentrok($unitId, $mulai, $selesai) ? 'Tersewa' : 'Tersedia';
+        if (Schema::hasTable('cameras')) {
+            $cameraStatus = Camera::where('id', $unitId)->value('status');
+            if ($cameraStatus !== null) {
+                $norm = strtolower(trim((string) $cameraStatus));
+                if ($norm === 'perbaikan') {
+                    return Camera::STATUS_PERBAIKAN;
+                }
+                if (in_array($norm, ['tersewa', 'disewa'], true)) {
+                    return Camera::STATUS_TERSEWA;
+                }
+            }
+        }
+
+        return static::adaBentrok($unitId, $mulai, $selesai)
+            ? Camera::STATUS_TERSEWA
+            : Camera::STATUS_TERSEDIA;
     }
 
     /**
@@ -162,8 +262,7 @@ class Booking extends Model
      */
     public static function generateKode(): string
     {
-        if (!Schema::hasTable('bookings')) {
->>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f
+        if (! Schema::hasTable('bookings')) {
             return 'BK-' . now('Asia/Jakarta')->format('Ymd') . '-' . strtoupper(Str::random(4));
         }
 

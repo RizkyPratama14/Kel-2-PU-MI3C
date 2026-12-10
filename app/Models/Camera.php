@@ -9,9 +9,15 @@ use Illuminate\Support\Str;
 
 class Camera extends Model
 {
-    public const STATUS_TERSEDIA = 'Tersedia';
+    public const STATUS_TERSEDIA  = 'Tersedia';
     public const STATUS_PERBAIKAN = 'Perbaikan';
-    public const STATUS_TERSEWA = 'Tersewa';
+    public const STATUS_TERSEWA   = 'Tersewa';
+
+    public const VALID_STATUSES = [
+        self::STATUS_TERSEDIA,
+        self::STATUS_PERBAIKAN,
+        self::STATUS_TERSEWA,
+    ];
 
     protected $fillable = [
         'nama',
@@ -39,11 +45,56 @@ class Camera extends Model
     }
 
     /**
-     * Cek apakah kamera sedang memiliki transaksi aktif.
+     * Cek apakah kamera sedang memiliki transaksi aktif atau status Tersewa.
      */
     public function hasActiveBookings(): bool
     {
         return $this->activeBookings()->exists();
+    }
+
+    /**
+     * Normalisasi label status agar konsisten (Tersedia, Perbaikan, Tersewa).
+     */
+    public static function normalizeStatus(?string $status): ?string
+    {
+        if ($status === null) {
+            return null;
+        }
+
+        return match (strtolower(trim($status))) {
+            'tersedia'          => self::STATUS_TERSEDIA,
+            'perbaikan'         => self::STATUS_PERBAIKAN,
+            'tersewa', 'disewa' => self::STATUS_TERSEWA,
+            default             => null,
+        };
+    }
+
+    public function isTersedia(): bool
+    {
+        return strtolower(trim((string) $this->status)) === 'tersedia';
+    }
+
+    public function isPerbaikan(): bool
+    {
+        return strtolower(trim((string) $this->status)) === 'perbaikan';
+    }
+
+    public function isTersewa(): bool
+    {
+        return in_array(strtolower(trim((string) $this->status)), ['tersewa', 'disewa'], true);
+    }
+
+    public function isAvailableForBooking(): bool
+    {
+        return $this->isTersedia();
+    }
+
+    /**
+     * Scope unit yang berstatus Tersedia (tidak sedang Perbaikan maupun Tersewa).
+     */
+    public function scopeAvailableForBooking($query)
+    {
+        return $query->whereIn('status', [self::STATUS_TERSEDIA, 'tersedia']);
     }
 
     /**

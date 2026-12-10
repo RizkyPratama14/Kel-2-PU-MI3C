@@ -91,7 +91,7 @@ class AdminAuthTest extends TestCase
     {
         // Guest → redirect ke admin login
         $response = $this->get('/admin');
-        $response->assertRedirect('/login');
+        $response->assertRedirect(route('admin.login'));
 
         // User biasa → akses ditolak
         $user = User::factory()->create(['role' => 'penyewa']);

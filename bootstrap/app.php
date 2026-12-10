@@ -13,8 +13,20 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'admin'              => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'admin_or_owner'     => \App\Http\Middleware\EnsureAdminOrOwner::class,
+            'EnsureAdminOrOwner' => \App\Http\Middleware\EnsureAdminOrOwner::class,
+            'role'               => \App\Http\Middleware\EnsureRole::class,
+            'EnsureRole'         => \App\Http\Middleware\EnsureRole::class,
         ]);
+
+        $middleware->redirectGuestsTo(function (Request $request) {
+            if ($request->is('admin', 'admin/*', 'owner', 'owner/*')) {
+                return route('admin.login');
+            }
+
+            return route('login');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
