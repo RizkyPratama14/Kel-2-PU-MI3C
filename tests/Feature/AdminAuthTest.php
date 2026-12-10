@@ -151,4 +151,44 @@ class AdminAuthTest extends TestCase
         // Percobaan ke-6 harus di-throttle (429 Too Many Requests)
         $response->assertStatus(429);
     }
+
+    /**
+     * Test: Navbar dashboard admin menampilkan menu admin & menyembunyikan menu penyewa.
+     */
+    public function test_admin_navbar_shows_admin_menu_and_hides_tenant_links(): void
+    {
+        $admin = User::factory()->create([
+            'name'  => 'Admin Digicam Padang',
+            'email' => 'admin@digicampadang.com',
+            'role'  => 'admin',
+        ]);
+
+        // Pada halaman admin: tampilkan menu admin di header utama, sembunyikan menu penyewa
+        $adminResponse = $this->actingAs($admin)->get('/admin');
+        $adminResponse->assertStatus(200);
+        preg_match('/<nav class="navbar">.*?<\/nav>/s', $adminResponse->getContent(), $adminNavMatch);
+        $adminNavbar = $adminNavMatch[0] ?? '';
+
+        $this->assertStringContainsString('🖥️ Dashboard Admin', $adminNavbar);
+        $this->assertStringContainsString('📷 Kelola Unit Kamera', $adminNavbar);
+        $this->assertStringContainsString('📋 Transaksi Masuk', $adminNavbar);
+        $this->assertStringContainsString('Keluar', $adminNavbar);
+        $this->assertStringNotContainsString('>Beranda<', $adminNavbar);
+        $this->assertStringNotContainsString('>Katalog<', $adminNavbar);
+        $this->assertStringNotContainsString('>Price List<', $adminNavbar);
+        $this->assertStringNotContainsString('>Aturan Sewa<', $adminNavbar);
+        $this->assertStringNotContainsString('>Cek Ketersediaan<', $adminNavbar);
+
+        // Pada halaman publik/penyewa: menu penyewa tetap tampil
+        $publicResponse = $this->actingAs($admin)->get('/');
+        $publicResponse->assertStatus(200);
+        preg_match('/<nav class="navbar">.*?<\/nav>/s', $publicResponse->getContent(), $publicNavMatch);
+        $publicNavbar = $publicNavMatch[0] ?? '';
+
+        $this->assertStringContainsString('>Beranda<', $publicNavbar);
+        $this->assertStringContainsString('>Katalog<', $publicNavbar);
+        $this->assertStringContainsString('>Price List<', $publicNavbar);
+        $this->assertStringContainsString('>Aturan Sewa<', $publicNavbar);
+        $this->assertStringContainsString('>Cek Ketersediaan<', $publicNavbar);
+    }
 }
