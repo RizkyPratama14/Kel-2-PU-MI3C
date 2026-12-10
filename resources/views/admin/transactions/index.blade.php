@@ -51,10 +51,10 @@
         return match ($status) {
             'Menunggu Verifikasi' => 'adm-bk-menunggu-verifikasi',
             'Menunggu Pembayaran' => 'adm-bk-menunggu-pembayaran',
-            'Aktif'               => 'adm-bk-aktif',
+            'Disetujui', 'Aktif'  => 'adm-bk-aktif',
             'Selesai'             => 'adm-bk-selesai',
+            'Ditolak', 'Gagal'    => 'adm-bk-gagal',
             'Dibatalkan'          => 'adm-bk-dibatalkan',
-            'Gagal'               => 'adm-bk-gagal',
             default               => 'adm-bk-dibatalkan',
         };
     };
@@ -171,9 +171,11 @@
                     <select id="admFilterBooking" class="adm-filter-select">
                         <option value="">Semua Status Booking</option>
                         <option value="Menunggu Verifikasi" @selected(request('status_booking') === 'Menunggu Verifikasi')>Menunggu Verifikasi</option>
+                        <option value="Disetujui" @selected(request('status_booking') === 'Disetujui')>Disetujui</option>
+                        <option value="Ditolak" @selected(request('status_booking') === 'Ditolak')>Ditolak</option>
+                        <option value="Selesai" @selected(request('status_booking') === 'Selesai')>Selesai</option>
                         <option value="Menunggu Pembayaran" @selected(request('status_booking') === 'Menunggu Pembayaran')>Menunggu Pembayaran</option>
                         <option value="Aktif" @selected(request('status_booking') === 'Aktif')>Aktif</option>
-                        <option value="Selesai" @selected(request('status_booking') === 'Selesai')>Selesai</option>
                         <option value="Dibatalkan" @selected(request('status_booking') === 'Dibatalkan')>Dibatalkan</option>
                         <option value="Gagal" @selected(request('status_booking') === 'Gagal')>Gagal</option>
                     </select>

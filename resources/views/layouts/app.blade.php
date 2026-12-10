@@ -40,6 +40,23 @@
                                     <span class="nav-dropdown-email">{{ Auth::user()->email }}</span>
                                 </div>
                                 <div class="nav-dropdown-divider"></div>
+                                @if(Auth::user()->isAdmin())
+                                    <a href="{{ route('admin.dashboard') }}" class="nav-dropdown-item">
+                                        🖥️ Dashboard Admin
+                                    </a>
+                                    <a href="{{ route('admin.cameras.index') }}" class="nav-dropdown-item">
+                                        📷 Kelola Unit Kamera
+                                    </a>
+                                    <a href="{{ route('admin.transactions.index') }}" class="nav-dropdown-item">
+                                        📋 Transaksi Masuk
+                                    </a>
+                                    <div class="nav-dropdown-divider"></div>
+                                @elseif(Auth::user()->isOwner())
+                                    <a href="{{ route('owner.dashboard') }}" class="nav-dropdown-item">
+                                        📊 Dashboard Owner
+                                    </a>
+                                    <div class="nav-dropdown-divider"></div>
+                                @endif
                                 <form method="POST" action="{{ route('logout') }}">
                                     @csrf
                                     <button type="submit" class="nav-dropdown-item nav-logout-btn">

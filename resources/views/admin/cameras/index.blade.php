@@ -883,6 +883,9 @@
                 <a href="{{ \Illuminate\Support\Facades\Route::has('admin.dashboard') ? route('admin.dashboard') : url('/admin') }}" class="cam-btn-secondary">
                     &larr; Dashboard
                 </a>
+                <a href="{{ \Illuminate\Support\Facades\Route::has('admin.transactions.index') ? route('admin.transactions.index') : url('/admin/transactions') }}" class="cam-btn-secondary">
+                    📋 Transaksi Masuk
+                </a>
                 @if ($createRoute)
                     <a href="{{ $createRoute }}" id="btnAddNewMode" class="cam-btn-primary-sm">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
@@ -1077,7 +1080,7 @@
                             </div>
 
                             <div class="cam-unit-actions">
-                                <span class="cam-status-badge {{ $statusClass }}">{{ $statusLabel }}</span>
+                                @include('admin.cameras.partials.status-control', ['camera' => $camera, 'compact' => true])
                                 <div class="cam-unit-action-row">
                                     <button type="button"
                                             class="cam-edit-btn js-edit-camera-btn"
@@ -1098,13 +1101,7 @@
                                     @if ($editPageUrl)
                                         <a href="{{ $editPageUrl }}" class="cam-edit-btn" title="Buka halaman edit penuh">Form</a>
                                     @endif
-                                    <form method="POST"
-                                          action="{{ $deleteActionUrl }}"
-                                          onsubmit="return confirm('Yakin ingin menghapus unit {{ addslashes($camera->nama) }}?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="cam-delete-btn" title="Hapus unit">Hapus</button>
-                                    </form>
+                                    @include('admin.cameras.partials.delete-control', ['camera' => $camera])
                                 </div>
                             </div>
                         </article>
@@ -1318,6 +1315,8 @@
         </div>
     </div>
 </section>
+
+@include('admin.cameras.partials.delete-modal')
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

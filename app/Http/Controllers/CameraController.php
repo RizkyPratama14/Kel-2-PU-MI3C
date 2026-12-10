@@ -187,16 +187,65 @@ class CameraController extends Controller
     }
 
     /**
-     * Hapus unit kamera jika tidak terikat riwayat transaksi/booking.
+     * Ubah status cepat unit kamera menjadi Tersedia, Perbaikan, atau Tersewa (Task 10 / US-2002).
      */
-    public function destroy(Camera $camera)
+    public function updateStatus(Request $request, Camera $camera)
     {
-        if ($camera->hasActiveBookings()) {
-            return back()->with('error', "Unit \"{$camera->nama}\" tidak dapat dihapus karena masih memiliki transaksi aktif.");
+        $rawStatus = $request->input('status');
+        $normalized = Camera::normalizeStatus(is_string($rawStatus) ? $rawStatus : null);
+
+        if ($normalized !== null) {
+            $request->merge(['status' => $normalized]);
+        }
+
+        $validated = $request->validate([
+            'status' => ['required', 'in:Tersedia,Perbaikan,Tersewa'],
+        ], [
+            'status.required' => 'Status unit kamera wajib dipilih.',
+            'status.in'       => 'Status kamera tidak valid. Pilih: Tersedia, Perbaikan, atau Tersewa.',
+        ]);
+
+        $camera->update([
+            'status' => $validated['status'],
+        ]);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => "Status unit \"{$camera->nama}\" berhasil diubah menjadi {$camera->status}.",
+                'data'    => $camera->fresh(),
+            ]);
+        }
+
+        return back()->with('success', "Status unit \"{$camera->nama}\" berhasil diubah menjadi {$camera->status}.");
+    }
+
+    /**
+     * Hapus unit kamera jika tidak terikat transaksi aktif atau riwayat transaksi/booking (Task 10 / US-2002).
+     */
+    public function destroy(Request $request, Camera $camera)
+    {
+        if ($camera->hasActiveBookings() || $camera->isTersewa()) {
+            $message = "Penghapusan ditolak: unit \"{$camera->nama}\" masih memiliki transaksi aktif atau berstatus Tersewa.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()
+                ->with('error', $message)
+                ->with('delete_error', $message);
         }
 
         if ($camera->bookings()->exists()) {
-            return back()->with('error', "Unit \"{$camera->nama}\" tidak dapat dihapus karena terikat riwayat transaksi booking. Ubah status ke \"Perbaikan\" jika unit sedang tidak aktif.");
+            $message = "Unit \"{$camera->nama}\" tidak dapat dihapus karena masih terikat riwayat transaksi booking. Ubah status ke \"Perbaikan\" jika unit sedang tidak disewakan.";
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()
+                ->with('error', $message)
+                ->with('delete_error', $message);
         }
 
         if ($camera->foto && Str::startsWith($camera->foto, 'cameras/') && Storage::disk('public')->exists($camera->foto)) {
@@ -206,6 +255,12 @@ class CameraController extends Controller
         $nama = $camera->nama;
         $camera->delete();
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => "Unit kamera \"{$nama}\" berhasil dihapus.",
+            ]);
+        }
+
         return redirect()->route('admin.cameras.index')
             ->with('success', "Unit kamera \"{$nama}\" berhasil dihapus.");
     }
@@ -214,17 +269,18 @@ class CameraController extends Controller
 
     /**
      * Halaman pemilihan tanggal & jam rencana sewa (US-1003 & US-1008).
+     * Mengecualikan unit berstatus Perbaikan / Tersewa dari daftar pilihan unit tersedia.
      */
     public function checkAvailability(Request $request)
     {
-        $cameras = Camera::orderBy('id')->get();
+        $cameras = Camera::availableForBooking()->orderBy('id')->get();
         $selectedCameraId = $request->query('camera_id');
 
         return view('ketersediaan', compact('cameras', 'selectedCameraId'));
     }
 
     /**
-     * Validasi form tanggal & jam sewa + tanggal kembali (US-1003).
+     * Validasi form tanggal & jam sewa + tanggal kembali (US-1003 & US-1004).
      */
     public function validateSchedule(Request $request)
     {
@@ -256,9 +312,15 @@ class CameraController extends Controller
 
         $camera = Camera::findOrFail($validated['camera_id']);
 
-        if ($camera->status === Camera::STATUS_PERBAIKAN) {
+        if ($camera->isPerbaikan()) {
             return back()->withInput()->withErrors([
                 'camera_id' => "Kamera {$camera->nama} sedang dalam perbaikan dan belum dapat disewa.",
+            ]);
+        }
+
+        if ($camera->isTersewa()) {
+            return back()->withInput()->withErrors([
+                'camera_id' => "Kamera {$camera->nama} saat ini berstatus Tersewa dan tidak tersedia untuk disewa.",
             ]);
         }
 
@@ -267,12 +329,14 @@ class CameraController extends Controller
 
         // US-1004: Cek bentrok real-time khusus unit kamera yang dipilih
         if (Booking::adaBentrok($camera->id, $start, $end)) {
-            $saranKamera = Camera::where('id', '!=', $camera->id)
-                ->where('status', '!=', Camera::STATUS_PERBAIKAN)
+            $saranKamera = Camera::availableForBooking()
+                ->where('id', '!=', $camera->id)
+                ->get()
+                ->filter(fn (Camera $other) => ! Booking::adaBentrok($other->id, $start, $end))
                 ->pluck('nama')
                 ->implode(' atau ');
 
-            $saranText = $saranKamera ? " Namun unit lain ({$saranKamera}) masih dapat dicek pada jam tersebut." : '';
+            $saranText = $saranKamera ? " Namun unit lain ({$saranKamera}) masih tersedia pada jam tersebut." : '';
 
             return back()->withInput()->withErrors([
                 'camera_id' => "🔴 Kamera {$camera->nama} sudah dipesan pada jadwal ini.{$saranText} Silakan pilih unit lain atau ganti jam sewa.",

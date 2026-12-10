@@ -4,6 +4,7 @@ use App\Http\Controllers\AdminAuthController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CameraController;
+use App\Http\Controllers\OwnerController;
 use Illuminate\Support\Facades\Route;
 
 // ── Halaman Publik ──────────────────────────────────────────────────────────
@@ -25,7 +26,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
 });
 
-// ── Autentikasi (US-1008) ───────────────────────────────────────────────────
+// ── Autentikasi Penyewa (US-1008) ───────────────────────────────────────────
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
@@ -35,20 +36,33 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
-// ── Admin Routes ────────────────────────────────────────────────────────────
+// ── Panel Login Admin & Owner (US-2001) ─────────────────────────────────────
+// Tidak menggunakan middleware 'guest' agar pengguna yang sudah login dengan peran
+// berbeda (penyewa / admin / owner) yang diarahkan ke halaman login panel tidak terjebak loop redirect.
 Route::prefix('admin')->group(function () {
-    // Login admin (tanpa middleware admin, karena belum login)
-    Route::middleware('guest')->group(function () {
-        Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('admin.login');
-        Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1');
-    });
-
-    // Logout admin
+    Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('admin.login');
+    Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout')->middleware('auth');
 
-    // Halaman admin yang diproteksi middleware admin
-    Route::middleware(['auth', 'admin'])->group(function () {
-        Route::get('/', fn () => view('admin.dashboard'))->name('admin.dashboard');
+    // Grup rute khusus peran Admin
+    Route::middleware(['auth', 'admin_or_owner', 'role:admin'])->group(function () {
+        Route::get('/', function () {
+            $rekapBulanIni = \App\Models\Booking::hitungRekapBulanan();
+            return view('admin.dashboard', [
+                'totalKamera'      => \App\Models\Camera::count(),
+                'kameraTersedia'   => \App\Models\Camera::where('status', \App\Models\Camera::STATUS_TERSEDIA)->count(),
+                'kameraPerbaikan'  => \App\Models\Camera::where('status', \App\Models\Camera::STATUS_PERBAIKAN)->count(),
+                'kameraTersewa'    => \App\Models\Camera::whereIn('status', [\App\Models\Camera::STATUS_TERSEWA, 'disewa'])->count(),
+                'menungguVerif'    => \App\Models\Booking::where('status_booking', 'Menunggu Verifikasi')->count(),
+                'disetujuiAktif'   => \App\Models\Booking::whereIn('status_booking', ['Disetujui', 'Aktif'])->count(),
+                'rekapBulanIni'    => $rekapBulanIni,
+                'antreanTerbaru'   => \App\Models\Booking::with(['user', 'unit'])
+                    ->where('status_booking', 'Menunggu Verifikasi')
+                    ->orderByDesc('id')
+                    ->limit(5)
+                    ->get(),
+            ]);
+        })->name('admin.dashboard');
 
         // Manajemen Unit Kamera (US-2002)
         Route::get('/cameras', [CameraController::class, 'adminIndex'])->name('admin.cameras.index');
@@ -56,6 +70,23 @@ Route::prefix('admin')->group(function () {
         Route::post('/cameras', [CameraController::class, 'store'])->name('admin.cameras.store');
         Route::get('/cameras/{camera}/edit', [CameraController::class, 'edit'])->name('admin.cameras.edit');
         Route::put('/cameras/{camera}', [CameraController::class, 'update'])->name('admin.cameras.update');
+        Route::patch('/cameras/{camera}/status', [CameraController::class, 'updateStatus'])->name('admin.cameras.update-status');
         Route::delete('/cameras/{camera}', [CameraController::class, 'destroy'])->name('admin.cameras.destroy');
+
+        // Manajemen & Verifikasi Transaksi Masuk (US-2003)
+        Route::get('/transactions', [BookingController::class, 'adminIndex'])->name('admin.transactions.index');
+        Route::match(['patch', 'put', 'post'], '/transactions/{booking}/verify', [BookingController::class, 'verify'])
+            ->name('admin.transactions.verify');
+    });
+});
+
+// ── Grup Rute Khusus Peran Owner (US-2001 & Laporan) ───────────────────────
+Route::prefix('owner')->group(function () {
+    Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('owner.login');
+    Route::post('/logout', [AdminAuthController::class, 'logout'])->name('owner.logout')->middleware('auth');
+
+    Route::middleware(['auth', 'admin_or_owner', 'role:owner'])->group(function () {
+        Route::get('/', [OwnerController::class, 'dashboard'])->name('owner.dashboard');
+        Route::get('/laporan', [OwnerController::class, 'dashboard'])->name('owner.laporan');
     });
 });
