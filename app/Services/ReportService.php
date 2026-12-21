@@ -198,6 +198,7 @@ class ReportService
                 'total_durasi_jam' => 0,
                 'rata_rata_nilai'  => 0,
                 'per_kamera'       => [],
+                'per_penyewa'      => [],
                 'per_status'       => [
                     'Disetujui'           => 0,
                     'Aktif'               => 0,
@@ -248,16 +249,8 @@ class ReportService
         $totalPendapatan = (int) $rows->sum('estimasi_harga');
         $totalDurasiJam  = (int) $rows->sum('durasi_jam');
 
-        $perKamera = $rows->groupBy('unit_id')->map(function (Collection $group, $camId) {
-            $first = $group->first();
-            return [
-                'unit_id'          => (int) $camId,
-                'nama_kamera'      => $first?->unit?->nama ?? "Unit #{$camId}",
-                'jumlah_sewa'      => $group->count(),
-                'total_durasi_jam' => (int) $group->sum('durasi_jam'),
-                'total_pendapatan' => (int) $group->sum('estimasi_harga'),
-            ];
-        })->values()->all();
+        $perKamera = $this->groupByCamera($rows);
+        $perPenyewa = $this->groupByTenant($rows);
 
         return array_merge([
             'periode'          => $periode,
@@ -269,8 +262,112 @@ class ReportService
             'total_durasi_jam' => $totalDurasiJam,
             'rata_rata_nilai'  => $totalTransaksi > 0 ? (int) round($totalPendapatan / $totalTransaksi) : 0,
             'per_kamera'       => $perKamera,
+            'per_penyewa'      => $perPenyewa,
             'per_status'       => $perStatus,
             'transaksi'        => $rows,
         ], $extra);
+    }
+
+    /**
+     * US-2005: Kelompokkan rincian transaksi valid per unit kamera.
+     */
+    public function groupByCamera(Collection $rows): array
+    {
+        return $rows->groupBy('unit_id')
+            ->map(function (Collection $group, $camId) {
+                $first = $group->first();
+                return [
+                    'unit_id'          => (int) $camId,
+                    'nama_kamera'      => $first?->unit?->nama ?? "Unit #{$camId}",
+                    'merek'            => $first?->unit?->merek ?? '-',
+                    'jumlah_sewa'      => $group->count(),
+                    'total_durasi_jam' => (int) $group->sum('durasi_jam'),
+                    'total_pendapatan' => (int) $group->sum('estimasi_harga'),
+                ];
+            })
+            ->sortByDesc('total_pendapatan')
+            ->sortByDesc('jumlah_sewa')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * US-2005: Kelompokkan rekap transaksi valid per penyewa (perorangan).
+     */
+    public function groupByTenant(Collection $rows): array
+    {
+        return $rows->groupBy('user_id')
+            ->map(function (Collection $group, $userId) {
+                $first = $group->first();
+                return [
+                    'user_id'          => (int) $userId,
+                    'nama_penyewa'     => $first?->user?->name ?? "Penyewa #{$userId}",
+                    'email'            => $first?->user?->email ?? '-',
+                    'no_whatsapp'      => $first?->user?->no_whatsapp ?? '-',
+                    'jumlah_sewa'      => $group->count(),
+                    'total_durasi_jam' => (int) $group->sum('durasi_jam'),
+                    'total_pendapatan' => (int) $group->sum('estimasi_harga'),
+                    'unit_disewa'      => $group->pluck('unit.nama')->filter()->unique()->values()->all(),
+                ];
+            })
+            ->sortByDesc('jumlah_sewa')
+            ->sortByDesc('total_pendapatan')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * US-3001: Seri grafik penyewaan bulanan dalam satu query (bebas N+1).
+     */
+    public function grafikBulanan(int $bulan, int $tahun, int $jumlahBulan = 6): array
+    {
+        $anchor = Carbon::create($tahun, $bulan, 1, 0, 0, 0, self::TZ);
+        $windowStart = $anchor->copy()->subMonths($jumlahBulan - 1)->startOfMonth();
+        $windowEnd   = $anchor->copy()->endOfMonth();
+
+        $grouped = collect();
+        if (Schema::hasTable('bookings')) {
+            $grouped = Booking::query()
+                ->masukRekapBulanan()
+                ->whereBetween('mulai_at', [$windowStart, $windowEnd])
+                ->get(['mulai_at', 'durasi_jam', 'estimasi_harga'])
+                ->groupBy(fn (Booking $b) => Carbon::parse($b->mulai_at)->setTimezone(self::TZ)->format('Y-m'));
+        }
+
+        $series = [];
+        for ($i = $jumlahBulan - 1; $i >= 0; $i--) {
+            $period = $anchor->copy()->subMonths($i);
+            $key    = $period->format('Y-m');
+            $rows   = $grouped->get($key, collect());
+
+            $series[] = [
+                'label'            => $period->translatedFormat('M Y'),
+                'bulan'            => $period->month,
+                'tahun'            => $period->year,
+                'total_transaksi'  => $rows->count(),
+                'total_pendapatan' => (int) $rows->sum('estimasi_harga'),
+                'total_durasi_jam' => (int) $rows->sum('durasi_jam'),
+            ];
+        }
+
+        return $series;
+    }
+
+    /**
+     * US-3001: Ringkasan kamera terfavorit dari agregasi transaksi valid (bebas N+1).
+     */
+    public function kameraTerfavorit(?int $bulan = null, ?int $tahun = null, int $limit = 5): array
+    {
+        if (! Schema::hasTable('bookings')) {
+            return [];
+        }
+
+        $query = Booking::query()
+            ->with('unit:id,nama,merek,status')
+            ->masukRekapBulanan($bulan, $tahun);
+
+        $rows = $query->get(['unit_id', 'durasi_jam', 'estimasi_harga']);
+
+        return array_slice($this->groupByCamera($rows), 0, $limit);
     }
 }

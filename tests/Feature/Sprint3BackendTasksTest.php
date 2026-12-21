@@ -36,7 +36,7 @@ class Sprint3BackendTasksTest extends TestCase
             'password' => 'owner123',
         ]);
 
-        $response->assertRedirect(route('owner.dashboard'));
+        $response->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($owner);
     }
 
@@ -94,13 +94,12 @@ class Sprint3BackendTasksTest extends TestCase
         // Penyewa membuka /admin/login tidak terjebak loop ke /
         $this->actingAs($penyewa)->get('/admin/login')->assertStatus(200);
 
-        // Admin tidak boleh mengakses /owner
-        $this->actingAs($admin)->get('/owner')->assertRedirect(route('admin.login'));
+        // Admin dan Owner sama-sama mengelola panel Admin secara penuh
         $this->actingAs($admin)->get('/admin')->assertStatus(200);
+        $this->actingAs($admin)->get('/owner')->assertStatus(200);
 
-        // Owner tidak boleh mengakses /admin
-        $this->actingAs($owner)->get('/admin')->assertRedirect(route('admin.login'));
-        $this->actingAs($owner)->get('/admin/cameras')->assertRedirect(route('admin.login'));
+        $this->actingAs($owner)->get('/admin')->assertStatus(200);
+        $this->actingAs($owner)->get('/admin/cameras')->assertStatus(200);
         $this->actingAs($owner)->get('/owner')->assertStatus(200);
     }
 

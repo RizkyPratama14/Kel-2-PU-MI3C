@@ -21,12 +21,8 @@ class AdminAuthController extends Controller
         if (Auth::check() && ! session()->has('error')) {
             $user = Auth::user();
 
-            if ($this->hasAdminRole($user)) {
+            if ($this->hasAdminRole($user) || $this->hasOwnerRole($user)) {
                 return redirect()->route('admin.dashboard');
-            }
-
-            if ($this->hasOwnerRole($user)) {
-                return redirect()->route('owner.dashboard');
             }
         }
 
@@ -80,11 +76,6 @@ class AdminAuthController extends Controller
             }
 
             $request->session()->regenerate();
-
-            if ($isOwner && ! $isAdmin) {
-                return redirect()->route('owner.dashboard')
-                    ->with('success', 'Selamat datang, Owner ' . $user->name . '!');
-            }
 
             return redirect()->route('admin.dashboard')
                 ->with('success', 'Selamat datang, Admin ' . $user->name . '!');

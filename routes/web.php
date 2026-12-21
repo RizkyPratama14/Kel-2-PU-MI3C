@@ -51,25 +51,14 @@ Route::prefix('admin')->group(function () {
     Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('admin.logout')->middleware('auth');
 
-    // Grup rute khusus peran Admin
-    Route::middleware(['auth', 'admin_or_owner', 'role:admin'])->group(function () {
-        Route::get('/', function () {
-            $rekapBulanIni = \App\Models\Booking::hitungRekapBulanan();
-            return view('admin.dashboard', [
-                'totalKamera'      => \App\Models\Camera::count(),
-                'kameraTersedia'   => \App\Models\Camera::where('status', \App\Models\Camera::STATUS_TERSEDIA)->count(),
-                'kameraPerbaikan'  => \App\Models\Camera::where('status', \App\Models\Camera::STATUS_PERBAIKAN)->count(),
-                'kameraTersewa'    => \App\Models\Camera::whereIn('status', [\App\Models\Camera::STATUS_TERSEWA, 'disewa'])->count(),
-                'menungguVerif'    => \App\Models\Booking::where('status_booking', 'Menunggu Verifikasi')->count(),
-                'disetujuiAktif'   => \App\Models\Booking::whereIn('status_booking', ['Disetujui', 'Aktif'])->count(),
-                'rekapBulanIni'    => $rekapBulanIni,
-                'antreanTerbaru'   => \App\Models\Booking::with(['user', 'unit'])
-                    ->where('status_booking', 'Menunggu Verifikasi')
-                    ->orderByDesc('id')
-                    ->limit(5)
-                    ->get(),
-            ]);
-        })->name('admin.dashboard');
+    // Grup rute Panel Pengelola (Admin — termasuk akun owner)
+    Route::middleware(['auth', 'admin_or_owner'])->group(function () {
+        Route::get('/', [OwnerController::class, 'dashboard'])->name('admin.dashboard');
+
+        // Laporan, Rekap & Ekspor (US-2004, US-2005, US-3001)
+        Route::get('/laporan/rekap', [OwnerController::class, 'rekap'])->name('admin.laporan.rekap');
+        Route::get('/laporan/export-pdf', [OwnerController::class, 'exportPdf'])->name('admin.laporan.export-pdf');
+        Route::get('/laporan/export-excel', [OwnerController::class, 'exportExcel'])->name('admin.laporan.export-excel');
 
         // Manajemen Unit Kamera (US-2002)
         Route::get('/cameras', [CameraController::class, 'adminIndex'])->name('admin.cameras.index');
@@ -92,15 +81,16 @@ Route::prefix('admin')->group(function () {
     });
 });
 
-// ── Grup Rute Khusus Peran Owner (US-2001, US-2004, & US-2005) ──────────────
+// ── Alias Rute /owner (diarahkan ke panel & controller Admin yang sama) ─────
 Route::prefix('owner')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('owner.login');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('owner.logout')->middleware('auth');
 
-    Route::middleware(['auth', 'admin_or_owner', 'role:owner'])->group(function () {
+    Route::middleware(['auth', 'admin_or_owner'])->group(function () {
         Route::get('/', [OwnerController::class, 'dashboard'])->name('owner.dashboard');
         Route::get('/laporan', [OwnerController::class, 'dashboard'])->name('owner.laporan');
         Route::get('/laporan/rekap', [OwnerController::class, 'rekap'])->name('owner.laporan.rekap');
         Route::get('/laporan/export-pdf', [OwnerController::class, 'exportPdf'])->name('owner.laporan.export-pdf');
+        Route::get('/laporan/export-excel', [OwnerController::class, 'exportExcel'])->name('owner.laporan.export-excel');
     });
 });
