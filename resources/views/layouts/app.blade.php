@@ -9,10 +9,10 @@
 </head>
 <body>
     @php
-        $isAdminPanel = Auth::check()
-            && Auth::user()->isAdmin()
-            && request()->routeIs('admin.*')
-            && ! request()->routeIs('admin.login');
+        $isPengelola = Auth::check() && (Auth::user()->isAdmin() || Auth::user()->isOwner());
+        $isAdminPanel = $isPengelola
+            && (request()->routeIs('admin.*') || request()->routeIs('owner.*'))
+            && ! request()->routeIs('admin.login', 'owner.login');
     @endphp
 
     <!-- Navbar -->
@@ -54,7 +54,7 @@
                                 </div>
                                 <div class="nav-dropdown-divider"></div>
                                 @if(! $isAdminPanel)
-                                    @if(Auth::user()->isAdmin())
+                                    @if(Auth::user()->isAdmin() || Auth::user()->isOwner())
                                         <a href="{{ route('admin.dashboard') }}" class="nav-dropdown-item">
                                             🖥️ Dashboard Admin
                                         </a>
@@ -63,11 +63,6 @@
                                         </a>
                                         <a href="{{ route('admin.transactions.index') }}" class="nav-dropdown-item">
                                             📋 Transaksi Masuk
-                                        </a>
-                                        <div class="nav-dropdown-divider"></div>
-                                    @elseif(Auth::user()->isOwner())
-                                        <a href="{{ route('owner.dashboard') }}" class="nav-dropdown-item">
-                                            📊 Dashboard Owner
                                         </a>
                                         <div class="nav-dropdown-divider"></div>
                                     @endif

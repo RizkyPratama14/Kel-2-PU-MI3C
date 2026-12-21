@@ -5,19 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Booking;
 use App\Models\Camera;
 use App\Services\ReportService;
+use App\Services\SimpleExcelExporter;
 use App\Services\SimplePdfExporter;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 /**
  * Controller Dashboard Laporan, Rekap Harian/Bulanan/Tahunan, Filter Tanggal,
- * dan Ekspor PDF untuk Owner (US-2001, US-2004, & US-2005).
+ * Grafik Penyewaan, dan Ekspor PDF/Excel untuk Owner (US-2001, US-2004, US-2005, & US-3001).
  */
 class OwnerController extends Controller
 {
     public function __construct(
         private readonly ReportService $reportService,
         private readonly SimplePdfExporter $pdfExporter,
+        private readonly SimpleExcelExporter $excelExporter,
     ) {}
 
     /**
@@ -29,69 +31,74 @@ class OwnerController extends Controller
         $bulan = max(1, min(12, (int) $request->query('bulan', $now->month)));
         $tahun = max(2020, min(2100, (int) $request->query('tahun', $now->year)));
 
-        $rekapBulanan = Booking::hitungRekapBulanan($bulan, $tahun);
-
-        // Seri grafik 6 bulan terakhir (berakhir pada bulan & tahun terpilih)
         $anchor = Carbon::create($tahun, $bulan, 1, 0, 0, 0, 'Asia/Jakarta');
-        $monthlySeries = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $period = $anchor->copy()->subMonths($i);
-            $rekap  = Booking::hitungRekapBulanan($period->month, $period->year);
-            $monthlySeries[] = [
-                'label'            => $period->translatedFormat('M Y'),
-                'bulan'            => $period->month,
-                'tahun'            => $period->year,
-                'total_transaksi'  => $rekap['total_transaksi'],
-                'total_pendapatan' => $rekap['total_pendapatan'],
-                'total_durasi_jam' => $rekap['total_durasi_jam'],
-            ];
-        }
 
-        $transaksiRekap = Booking::with(['user', 'unit'])
-            ->masukRekapBulanan($bulan, $tahun)
-            ->orderByDesc('mulai_at')
-            ->get();
+        // US-2005 & US-3001: Agregasi terpadu bebas N+1 via ReportService
+        $rekapBulanan     = $this->reportService->rekapBulanan($bulan, $tahun);
+        $monthlySeries    = $this->reportService->grafikBulanan($bulan, $tahun, 6);
+        $kameraTerfavorit = $this->reportService->kameraTerfavorit(null, null, 5);
 
-        $periodStart = $anchor->copy()->startOfMonth();
-        $periodEnd   = $anchor->copy()->endOfMonth();
-
-        $statusBreakdown = [
-            'Disetujui'           => Booking::whereBetween('mulai_at', [$periodStart, $periodEnd])->where('status_booking', 'Disetujui')->count(),
-            'Selesai'             => Booking::whereBetween('mulai_at', [$periodStart, $periodEnd])->where('status_booking', 'Selesai')->count(),
-            'Menunggu Verifikasi' => Booking::whereBetween('mulai_at', [$periodStart, $periodEnd])->where('status_booking', 'Menunggu Verifikasi')->count(),
-            'Ditolak'             => Booking::whereBetween('mulai_at', [$periodStart, $periodEnd])->where('status_booking', 'Ditolak')->count(),
+        $ringkasanPeriode = [
+            'harian'  => $this->reportService->rekapHarian($request->query('tanggal', $now->format('Y-m-d'))),
+            'bulanan' => $rekapBulanan,
+            'tahunan' => $this->reportService->rekapTahunan($tahun),
         ];
 
-        $ringkasanPeriode = $this->reportService->ringkasanSemuaPeriode(
-            tanggal: $request->query('tanggal', $now->format('Y-m-d')),
-            bulan: $bulan,
-            tahun: $tahun,
-        );
+        // Ringkasan status unit kamera dalam 1 query agregasi
+        $cameraCounts = Camera::query()
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $totalKamera     = (int) $cameraCounts->sum();
+        $kameraTersedia  = (int) ($cameraCounts[Camera::STATUS_TERSEDIA] ?? 0);
+        $kameraPerbaikan = (int) ($cameraCounts[Camera::STATUS_PERBAIKAN] ?? 0);
+        $kameraTersewa   = (int) (($cameraCounts[Camera::STATUS_TERSEWA] ?? 0) + ($cameraCounts['disewa'] ?? 0));
+
+        $perStatus = $rekapBulanan['per_status'] ?? [];
+        $statusBreakdown = [
+            'Disetujui'           => (int) ($perStatus['Disetujui'] ?? 0),
+            'Selesai'             => (int) ($perStatus['Selesai'] ?? 0),
+            'Menunggu Verifikasi' => (int) ($perStatus['Menunggu Verifikasi'] ?? 0),
+            'Ditolak'             => (int) ($perStatus['Ditolak'] ?? 0),
+        ];
+
+        $antreanTerbaru = Booking::with(['user', 'unit'])
+            ->where('status_booking', 'Menunggu Verifikasi')
+            ->orderByDesc('id')
+            ->limit(5)
+            ->get();
 
         $data = [
             'bulan'            => $bulan,
             'tahun'            => $tahun,
             'periodeLabel'     => $anchor->translatedFormat('F Y'),
             'rekapBulanan'     => $rekapBulanan,
+            'rekapBulanIni'    => $rekapBulanan,
             'ringkasanPeriode' => $ringkasanPeriode,
             'monthlySeries'    => $monthlySeries,
-            'transaksiRekap'   => $transaksiRekap,
+            'transaksiRekap'   => $rekapBulanan['transaksi'],
+            'perKamera'        => $rekapBulanan['per_kamera'],
+            'perPenyewa'       => $rekapBulanan['per_penyewa'],
+            'kameraTerfavorit' => $kameraTerfavorit,
             'statusBreakdown'  => $statusBreakdown,
-            'totalKamera'      => Camera::count(),
-            'kameraTersedia'   => Camera::where('status', Camera::STATUS_TERSEDIA)->count(),
-            'kameraPerbaikan'  => Camera::where('status', Camera::STATUS_PERBAIKAN)->count(),
-            'kameraTersewa'    => Camera::whereIn('status', [Camera::STATUS_TERSEWA, 'disewa'])->count(),
+            'totalKamera'      => $totalKamera,
+            'kameraTersedia'   => $kameraTersedia,
+            'kameraPerbaikan'  => $kameraPerbaikan,
+            'kameraTersewa'    => $kameraTersewa,
             'menungguVerif'    => Booking::where('status_booking', 'Menunggu Verifikasi')->count(),
+            'disetujuiAktif'   => (int) (($perStatus['Disetujui'] ?? 0) + ($perStatus['Aktif'] ?? 0)),
+            'antreanTerbaru'   => $antreanTerbaru,
         ];
 
-        if ($request->expectsJson() || ! view()->exists('owner.dashboard')) {
+        if ($request->expectsJson()) {
             return response()->json([
-                'message' => 'Dashboard Owner — Laporan & Rekap Bulanan',
+                'message' => 'Dashboard Admin — Laporan & Rekap Bulanan',
                 'data'    => $data,
             ], 200);
         }
 
-        return view('owner.dashboard', $data);
+        return view('admin.dashboard', $data);
     }
 
     /**
@@ -123,6 +130,26 @@ class OwnerController extends Controller
             'Content-Type'        => 'application/pdf',
             'Content-Disposition' => 'attachment; filename="' . $filename . '"',
             'Content-Length'      => strlen($pdfBinary),
+            'Cache-Control'       => 'private, max-age=0, must-revalidate',
+        ]);
+    }
+
+    /**
+     * US-2004: Ekspor laporan rekap transaksi sekali klik ke format Excel (.csv UTF-8 BOM).
+     */
+    public function exportExcel(Request $request)
+    {
+        $report = $this->resolveReportFromRequest($request);
+        $userName = optional($request->user())->name ?? 'Owner';
+
+        $csvContent = $this->excelExporter->generateTransactionReport($report, $userName);
+        $slugPeriode = preg_replace('/[^a-z0-9\-]+/i', '-', strtolower($report['periode'] . '-' . ($report['tanggal'] ?? $report['tanggal_mulai'] ?? ($report['bulan'] ?? '') . '-' . ($report['tahun'] ?? ''))));
+        $filename = 'laporan-digicam-padang-' . trim($slugPeriode, '-') . '.csv';
+
+        return response($csvContent, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Length'      => strlen($csvContent),
             'Cache-Control'       => 'private, max-age=0, must-revalidate',
         ]);
     }
