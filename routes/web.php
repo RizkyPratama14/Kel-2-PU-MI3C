@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CameraController;
 use App\Http\Controllers\OwnerController;
+use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
 
 // ── Halaman Publik ──────────────────────────────────────────────────────────
@@ -25,6 +26,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/booking/form', [BookingController::class, 'form'])->name('booking.form');
     Route::post('/booking', [BookingController::class, 'store'])->name('booking.store');
 });
+
+// ── Ulasan, Kritik & Saran (US-1007) ────────────────────────────────────────
+Route::get('/ulasan', [ReviewController::class, 'index'])->name('ulasan.index');
+Route::post('/ulasan', [ReviewController::class, 'store'])
+    ->name('ulasan.store')
+    ->middleware('auth');
 
 // ── Autentikasi Penyewa (US-1008) ───────────────────────────────────────────
 Route::middleware('guest')->group(function () {
@@ -77,10 +84,15 @@ Route::prefix('admin')->group(function () {
         Route::get('/transactions', [BookingController::class, 'adminIndex'])->name('admin.transactions.index');
         Route::match(['patch', 'put', 'post'], '/transactions/{booking}/verify', [BookingController::class, 'verify'])
             ->name('admin.transactions.verify');
+
+        // Moderasi Ulasan, Kritik & Saran (US-1007)
+        Route::get('/ulasan', [ReviewController::class, 'adminIndex'])->name('admin.ulasan.index');
+        Route::patch('/ulasan/{review}/status', [ReviewController::class, 'updateStatus'])->name('admin.ulasan.status');
+        Route::delete('/ulasan/{review}', [ReviewController::class, 'destroy'])->name('admin.ulasan.destroy');
     });
 });
 
-// ── Grup Rute Khusus Peran Owner (US-2001 & Laporan) ───────────────────────
+// ── Grup Rute Khusus Peran Owner (US-2001, US-2004, & US-2005) ──────────────
 Route::prefix('owner')->group(function () {
     Route::get('/login', [AdminAuthController::class, 'showLogin'])->name('owner.login');
     Route::post('/logout', [AdminAuthController::class, 'logout'])->name('owner.logout')->middleware('auth');
@@ -88,5 +100,7 @@ Route::prefix('owner')->group(function () {
     Route::middleware(['auth', 'admin_or_owner', 'role:owner'])->group(function () {
         Route::get('/', [OwnerController::class, 'dashboard'])->name('owner.dashboard');
         Route::get('/laporan', [OwnerController::class, 'dashboard'])->name('owner.laporan');
+        Route::get('/laporan/rekap', [OwnerController::class, 'rekap'])->name('owner.laporan.rekap');
+        Route::get('/laporan/export-pdf', [OwnerController::class, 'exportPdf'])->name('owner.laporan.export-pdf');
     });
 });

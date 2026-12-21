@@ -150,6 +150,17 @@ class Booking extends Model
         return $query;
     }
 
+    /**
+     * Scope: booking dalam rentang tanggal tertentu berdasarkan mulai_at (US-2004 & US-2005).
+     */
+    public function scopeDalamRentangTanggal($query, $start, $end)
+    {
+        return $query->whereBetween('mulai_at', [
+            Carbon::parse($start, 'Asia/Jakarta')->startOfDay(),
+            Carbon::parse($end, 'Asia/Jakarta')->endOfDay(),
+        ]);
+    }
+
     // ── Helpers ─────────────────────────────────────────────────────────────
 
     /**
