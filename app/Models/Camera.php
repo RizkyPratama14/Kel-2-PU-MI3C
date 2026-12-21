@@ -45,6 +45,14 @@ class Camera extends Model
     }
 
     /**
+     * Relasi ke ulasan penyewa untuk unit kamera ini (US-1007).
+     */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /**
      * Cek apakah kamera sedang memiliki transaksi aktif atau status Tersewa.
      */
     public function hasActiveBookings(): bool
