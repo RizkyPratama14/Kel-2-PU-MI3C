@@ -2010,6 +2010,78 @@ textarea:focus {
     background: rgba(255, 255, 255, 0.25);
     color: #FFFFFF;
 }
-=======
+
+/* ---- Duration Pill Buttons (Cek Ketersediaan) ---- */
+.badge-online {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background: rgba(45, 138, 95, 0.12);
+    color: #2D8A5F;
+    border: 1px solid rgba(45, 138, 95, 0.28);
+    font-size: 0.74rem;
+    font-weight: 700;
 }
->>>>>>> 083a37de4e968a381092287f8d5e992668c78d2f
+
+.durasi-pill-container {
+    margin: 16px 0 18px;
+    padding: 14px 16px;
+    background: rgba(255, 245, 247, 0.75);
+    border: 1px solid rgba(255, 127, 162, 0.22);
+    border-radius: 14px;
+}
+
+.durasi-pill-title {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--color-text-heading);
+    margin-bottom: 10px;
+}
+
+.durasi-pill-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.durasi-pill {
+    appearance: none;
+    background: #FFFFFF;
+    border: 1.5px solid rgba(255, 127, 162, 0.35);
+    border-radius: 9999px;
+    padding: 8px 16px;
+    font-family: var(--font-body);
+    font-size: 0.83rem;
+    font-weight: 600;
+    color: var(--color-text-heading);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 2px 6px rgba(74, 53, 48, 0.04);
+}
+
+.durasi-pill:hover:not(:disabled):not(.disabled) {
+    border-color: #FF7FA2;
+    background: rgba(255, 127, 162, 0.1);
+    color: #D9537A;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(255, 127, 162, 0.18);
+}
+
+.durasi-pill.active {
+    background: linear-gradient(135deg, #FF7FA2, #E8658B);
+    border-color: #E8658B;
+    color: #FFFFFF;
+    box-shadow: 0 4px 14px rgba(255, 127, 162, 0.38);
+}
+
+.durasi-pill:disabled,
+.durasi-pill.disabled {
+    opacity: 0.38;
+    background: #F6F1F3;
+    border-color: rgba(138, 114, 104, 0.2);
+    color: var(--color-text-muted);
+    cursor: not-allowed;
+    box-shadow: none;
+    transform: none;
+}

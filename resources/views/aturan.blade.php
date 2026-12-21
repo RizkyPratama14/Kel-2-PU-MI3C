@@ -84,6 +84,10 @@
                 <strong>9. Reschedule / Perubahan Jadwal</strong>
                 Perubahan jadwal sewa (reschedule) diperbolehkan dengan konfirmasi paling lambat <strong>H-1</strong> sebelum waktu sewa, disesuaikan dengan ketersediaan unit.
             </li>
+            <li>
+                <strong>10. Durasi Sewa yang Lebih Lama</strong>
+                Untuk durasi sewa lebih dari 3 hari, silakan hubungi Admin melalui WhatsApp untuk mendapatkan informasi ketersediaan jadwal dan penawaran harga khusus 
+            </li>
         </ol>
 
         <div class="info-banner" style="margin-top: 40px;">
