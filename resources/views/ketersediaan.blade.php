@@ -166,10 +166,13 @@
                 {{-- Feedback Validasi Real-time --}}
                 <div id="validationFeedback" style="margin-top: 14px; padding: 12px 16px; border-radius: var(--radius-md); display: none; font-size: 0.86rem;"></div>
 
-                {{-- 7. Submit Button --}}
+                {{-- 7. Submit Button / Hubungi Admin WA (untuk sewa >= 3 hari) --}}
                 <button type="submit" class="btn" id="submitBtn" style="margin-top: 18px; width: 100%; border-radius: 25px; padding: 14px; font-weight: 700; font-size: 0.95rem; background: #FF7FA2; color: #FFFFFF; box-shadow: 0 4px 14px rgba(255, 127, 162, 0.35);">
                     ✔ Validasi & Tentukan Rencana Sewa
                 </button>
+                <a href="https://wa.me/6283181125461" target="_blank" rel="noopener" class="btn btn-wa" id="waAdminBtn" style="display: none; margin-top: 18px; width: 100%; border-radius: 25px; padding: 14px; font-weight: 700; font-size: 0.95rem; text-align: center; justify-content: center; align-items: center; gap: 8px; text-decoration: none;">
+                    💬 Hubungi Admin via WhatsApp
+                </a>
             </form>
         </div>
 
@@ -188,6 +191,8 @@
             const pills         = document.querySelectorAll('.durasi-pill');
             const feedback      = document.getElementById('validationFeedback');
             const submitBtn     = document.getElementById('submitBtn');
+            const waAdminBtn    = document.getElementById('waAdminBtn');
+            const scheduleForm  = document.getElementById('scheduleForm');
             const cameraSelect  = document.getElementById('camera_id');
 
             const bulanIndo = [
@@ -325,10 +330,38 @@
                 });
             }
 
-            // 7. Validasi real-time
+            // 7. Validasi real-time & tombol otomatis WhatsApp untuk durasi >= 3 hari (72 jam)
+            function buildWaUrl(diffHours) {
+                const selectedOpt = cameraSelect && cameraSelect.selectedIndex >= 0
+                    ? cameraSelect.options[cameraSelect.selectedIndex]
+                    : null;
+                const cameraName = (selectedOpt && selectedOpt.value && selectedOpt.dataset.name)
+                    ? selectedOpt.dataset.name
+                    : 'Belum dipilih';
+
+                const mulaiTxt = (tglMulaiFmt && tglMulaiFmt.value ? tglMulaiFmt.value : tglMulai.value) + ' ' + jamMulai.value + ' WIB';
+                const kembaliTxt = (tglKembaliFmt && tglKembaliFmt.value ? tglKembaliFmt.value : tglKembali.value) + ' ' + jamKembali.value + ' WIB';
+                const totalHari = Math.round((diffHours / 24) * 10) / 10;
+
+                const text = [
+                    'Halo Admin Digicam Padang, saya ingin menanyakan ketersediaan jadwal dan penawaran harga khusus untuk sewa kamera:',
+                    '',
+                    `Kamera : ${cameraName}`,
+                    `Mulai Sewa : ${mulaiTxt}`,
+                    `Pengembalian : ${kembaliTxt}`,
+                    `Durasi : ${Math.round(diffHours)} Jam (${totalHari} Hari)`,
+                    '',
+                    'Mohon informasinya, terima kasih!'
+                ].join('\n');
+
+                return 'https://wa.me/6283181125461?text=' + encodeURIComponent(text);
+            }
+
             function validateSchedule() {
                 if (!tglMulai.value || !jamMulai.value || !tglKembali.value || !jamKembali.value) {
                     if (feedback) feedback.style.display = 'none';
+                    if (submitBtn) submitBtn.style.display = '';
+                    if (waAdminBtn) waAdminBtn.style.display = 'none';
                     return;
                 }
 
@@ -344,8 +377,32 @@
                         feedback.innerHTML = '⚠️ <strong>Validasi Pengembalian:</strong> Tanggal dan jam pengembalian harus setelah waktu mulai sewa!';
                     }
                     if (submitBtn) {
+                        submitBtn.style.display = '';
                         submitBtn.disabled = true;
                         submitBtn.style.opacity = '0.6';
+                    }
+                    if (waAdminBtn) {
+                        waAdminBtn.style.display = 'none';
+                    }
+                    return;
+                }
+
+                const diffHours = (end - start) / (1000 * 60 * 60);
+
+                if (diffHours >= 72) {
+                    if (feedback) {
+                        feedback.style.display = 'block';
+                        feedback.style.background = 'rgba(255, 127, 162, 0.12)';
+                        feedback.style.border = '1px solid rgba(255, 127, 162, 0.38)';
+                        feedback.style.color = 'var(--color-text-heading)';
+                        feedback.innerHTML = '💬 Untuk durasi sewa <strong>3 hari atau lebih</strong>, silakan hubungi Admin melalui WhatsApp untuk mendapatkan informasi ketersediaan jadwal dan penawaran harga khusus.';
+                    }
+                    if (submitBtn) {
+                        submitBtn.style.display = 'none';
+                    }
+                    if (waAdminBtn) {
+                        waAdminBtn.href = buildWaUrl(diffHours);
+                        waAdminBtn.style.display = 'inline-flex';
                     }
                     return;
                 }
@@ -354,9 +411,25 @@
                     feedback.style.display = 'none';
                 }
                 if (submitBtn) {
+                    submitBtn.style.display = '';
                     submitBtn.disabled = false;
                     submitBtn.style.opacity = '1';
                 }
+                if (waAdminBtn) {
+                    waAdminBtn.style.display = 'none';
+                }
+            }
+
+            if (scheduleForm) {
+                scheduleForm.addEventListener('submit', function(e) {
+                    const start = new Date(`${tglMulai.value}T${jamMulai.value}`);
+                    const end = new Date(`${tglKembali.value}T${jamKembali.value}`);
+                    const diffHours = (end - start) / (1000 * 60 * 60);
+                    if (!isNaN(diffHours) && diffHours >= 72 && waAdminBtn) {
+                        e.preventDefault();
+                        window.open(waAdminBtn.href, '_blank', 'noopener');
+                    }
+                });
             }
 
             // Event listener input manual tanggal & jam
