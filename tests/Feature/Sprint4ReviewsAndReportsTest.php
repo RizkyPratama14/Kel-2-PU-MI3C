@@ -168,6 +168,51 @@ class Sprint4ReviewsAndReportsTest extends TestCase
             ->assertJsonPath('rata_rating', 5);
     }
 
+    public function test_us_1007_tenant_review_page_renders_empty_state_testimonials_and_feedback_form(): void
+    {
+        // 1. Empty state & guest form prompt
+        $emptyResp = $this->get(route('ulasan.index'));
+        $emptyResp->assertStatus(200);
+        $emptyResp->assertSee('Belum Ada Testimoni');
+        $emptyResp->assertSee('Kirim Ulasan, Kritik & Saran', false);
+
+        // 2. Setelah ada ulasan tampil & penyewa login, daftar testimoni & form tampil
+        $penyewa = User::factory()->create(['role' => 'penyewa', 'name' => 'Ririn Penyewa']);
+        $camera = Camera::first();
+
+        Review::create([
+            'user_id'   => $penyewa->id,
+            'camera_id' => $camera->id,
+            'kategori'  => Review::KATEGORI_ULASAN,
+            'rating'    => 5,
+            'judul'     => 'Hasil Foto Aesthetic',
+            'isi_pesan' => 'Kamera sangat bersih dan pelayanan ramah.',
+            'status'    => Review::STATUS_TAMPIL,
+        ]);
+
+        $authResp = $this->actingAs($penyewa)->get(route('ulasan.index'));
+        $authResp->assertStatus(200);
+        $authResp->assertSee('Ririn Penyewa');
+        $authResp->assertSee($camera->nama);
+        $authResp->assertSee('Hasil Foto Aesthetic');
+        $authResp->assertSee('Kamera sangat bersih dan pelayanan ramah.');
+        $authResp->assertSee('Kirim Masukan Sekarang');
+
+        // 3. Submit kritik & saran via form web
+        $postResp = $this->actingAs($penyewa)->post(route('ulasan.store'), [
+            'kategori'  => 'saran',
+            'judul'     => 'Tambah Baterai Cadangan',
+            'isi_pesan' => 'Semoga ke depannya tersedia baterai cadangan tambahan.',
+        ]);
+        $postResp->assertRedirect();
+        $postResp->assertSessionHas('success');
+        $this->assertDatabaseHas('reviews', [
+            'user_id'  => $penyewa->id,
+            'kategori' => 'saran',
+            'judul'    => 'Tambah Baterai Cadangan',
+        ]);
+    }
+
     // ── US-2005: Agregasi Harian, Bulanan, dan Tahunan ──────────────────────
 
     public function test_us_2005_daily_monthly_and_yearly_aggregation_queries(): void

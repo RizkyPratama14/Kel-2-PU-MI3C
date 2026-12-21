@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreReviewRequest;
+use App\Models\Camera;
 use App\Models\Review;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -46,6 +47,8 @@ class ReviewController extends Controller
         if ($request->expectsJson() || ! view()->exists('ulasan.index')) {
             return response()->json($payload);
         }
+
+        $payload['cameras'] = Camera::orderBy('nama')->get(['id', 'nama', 'merek']);
 
         return view('ulasan.index', $payload);
     }
