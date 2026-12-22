@@ -57,6 +57,11 @@
                         <span style="background:#FF7FA2;color:#fff;font-size:.7rem;padding:1px 7px;border-radius:999px;font-weight:700;">{{ $pendingVerif }}</span>
                     @endif
                 </a>
+                @if(\Illuminate\Support\Facades\Route::has('admin.rekap-transaksi'))
+                <a href="{{ route('admin.rekap-transaksi') }}" class="adm-nav-pill">
+                    📊 Rekap Transaksi
+                </a>
+                @endif
                 <a href="{{ route('admin.laporan.export-excel', ['periode' => 'bulanan', 'bulan' => $bulan, 'tahun' => $tahun]) }}"
                    class="adm-nav-pill"
                    style="background: linear-gradient(135deg, #2D8A5F, #1F6F4A); border-color: #1F6F4A; color: #fff;">
