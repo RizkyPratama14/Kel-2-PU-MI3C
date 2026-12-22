@@ -111,3 +111,5 @@ Route::prefix('owner')->group(function () {
         Route::get('/laporan/export-excel', [OwnerController::class, 'exportExcel'])->name('owner.laporan.export-excel');
     });
 });
+
+Route::view('/admin/rekap-transaksi', 'admin.rekap-transaksi')->name('admin.rekap-transaksi');
