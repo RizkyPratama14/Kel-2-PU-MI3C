@@ -212,4 +212,25 @@ class Sprint3SchemaAndCameraCrudTest extends TestCase
         ]);
         $responseBig->assertSessionHasErrors(['foto']);
     }
+
+    public function test_uploaded_camera_image_route_serves_image_when_symlink_absent(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $file = UploadedFile::fake()->image('canon-test.jpg', 400, 300);
+
+        $this->actingAs($admin)->post(route('admin.cameras.store'), [
+            'nama'           => 'Canon Test Route',
+            'merek'          => 'Canon',
+            'harga_per_hari' => 95000,
+            'foto'           => $file,
+        ])->assertRedirect(route('admin.cameras.index'));
+
+        $camera = Camera::where('nama', 'Canon Test Route')->first();
+        $this->assertNotNull($camera);
+
+        $imageResponse = $this->get('/storage/' . $camera->foto);
+        $imageResponse->assertStatus(200);
+    }
 }

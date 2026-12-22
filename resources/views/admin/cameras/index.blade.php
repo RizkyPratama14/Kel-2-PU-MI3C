@@ -1098,9 +1098,6 @@
                                         </svg>
                                         Edit
                                     </button>
-                                    @if ($editPageUrl)
-                                        <a href="{{ $editPageUrl }}" class="cam-edit-btn" title="Buka halaman edit penuh">Form</a>
-                                    @endif
                                     @include('admin.cameras.partials.delete-control', ['camera' => $camera])
                                 </div>
                             </div>
