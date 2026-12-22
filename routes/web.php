@@ -7,6 +7,23 @@ use App\Http\Controllers\CameraController;
 use App\Http\Controllers\OwnerController;
 use App\Http\Controllers\ReviewController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+
+// ── Fallback Serve File Storage Publik (jika symlink public/storage tidak tersedia) ─
+Route::get('/storage/cameras/{filename}', function (string $filename) {
+    $safeName = basename($filename);
+    $path = 'cameras/' . $safeName;
+    if ($safeName === '' || ! Storage::disk('public')->exists($path)) {
+        abort(404);
+    }
+
+    $mime = Storage::disk('public')->mimeType($path) ?: 'application/octet-stream';
+
+    return response(Storage::disk('public')->get($path), 200, [
+        'Content-Type'  => $mime,
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
+})->where('filename', '[A-Za-z0-9._-]+')->name('storage.cameras.serve');
 
 // ── Halaman Publik ──────────────────────────────────────────────────────────
 Route::view('/', 'home')->name('home');
