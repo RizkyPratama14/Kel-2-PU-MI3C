@@ -91,8 +91,9 @@ Route::prefix('admin')->group(function () {
         Route::match(['patch', 'put', 'post'], '/transactions/{booking}/verify', [BookingController::class, 'verify'])
             ->name('admin.transactions.verify');
 
-        // Moderasi Ulasan, Kritik & Saran (US-1007)
+        // Moderasi & Daftar Ulasan, Kritik & Saran (US-1007)
         Route::get('/ulasan', [ReviewController::class, 'adminIndex'])->name('admin.ulasan.index');
+        Route::get('/kritik-saran', [ReviewController::class, 'adminIndex'])->name('admin.kritik-saran.index');
         Route::patch('/ulasan/{review}/status', [ReviewController::class, 'updateStatus'])->name('admin.ulasan.status');
         Route::delete('/ulasan/{review}', [ReviewController::class, 'destroy'])->name('admin.ulasan.destroy');
     });

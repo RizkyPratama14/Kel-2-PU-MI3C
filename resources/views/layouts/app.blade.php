@@ -27,9 +27,10 @@
             </button>
             <div class="nav-links" id="navLinks">
                 @if($isAdminPanel)
-                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">🖥️ Dashboard Admin</a>
+                    <a href="{{ route('admin.dashboard') }}" class="{{ request()->routeIs('admin.dashboard', 'owner.dashboard', 'owner.laporan*') ? 'active' : '' }}">🖥️ Dashboard Admin</a>
                     <a href="{{ route('admin.cameras.index') }}" class="{{ request()->routeIs('admin.cameras.*') ? 'active' : '' }}">📷 Kelola Unit Kamera</a>
                     <a href="{{ route('admin.transactions.index') }}" class="{{ request()->routeIs('admin.transactions.*') ? 'active' : '' }}">📋 Transaksi Masuk</a>
+                    <a href="{{ route('admin.ulasan.index') }}" class="{{ request()->routeIs('admin.ulasan.*', 'admin.kritik-saran.*') ? 'active' : '' }}">💬 Kritik &amp; Saran</a>
                 @else
                     <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Beranda</a>
                     <a href="{{ route('katalog') }}" class="{{ request()->routeIs('katalog*') ? 'active' : '' }}">Katalog</a>
@@ -63,6 +64,9 @@
                                         </a>
                                         <a href="{{ route('admin.transactions.index') }}" class="nav-dropdown-item">
                                             📋 Transaksi Masuk
+                                        </a>
+                                        <a href="{{ route('admin.ulasan.index') }}" class="nav-dropdown-item">
+                                            💬 Kritik &amp; Saran
                                         </a>
                                         <div class="nav-dropdown-divider"></div>
                                     @endif

@@ -979,3 +979,581 @@
     letter-spacing: 0.05em;
     color: var(--adm-pink-hover);
 }
+
+
+/* ==========================================================================
+   OWNER PANEL UI (US-3001 Dashboard Owner & US-1007 Kritik & Saran)
+   ========================================================================== */
+
+.own-filter-card {
+    background: var(--adm-cream-card);
+    border: 1px solid var(--adm-pink-border);
+    border-radius: 18px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    box-shadow: var(--adm-shadow);
+}
+
+.own-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.own-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 140px;
+}
+
+.own-filter-field.is-grow {
+    flex: 1 1 240px;
+}
+
+.own-filter-field label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--adm-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.own-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: 12px;
+    border: none;
+    background: linear-gradient(135deg, var(--adm-pink) 0%, var(--adm-pink-hover) 100%);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(255, 127, 162, 0.28);
+    transition: 0.2s ease;
+    text-decoration: none;
+}
+
+.own-btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(232, 101, 139, 0.36);
+}
+
+.own-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 12px;
+    border: 1px solid var(--adm-pink-border);
+    background: #FFFFFF;
+    color: var(--adm-text);
+    font-family: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: 0.2s ease;
+}
+
+.own-btn-secondary:hover {
+    background: var(--adm-pink-soft);
+    border-color: var(--adm-pink);
+    color: var(--adm-pink-hover);
+}
+
+.own-dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+    gap: 20px;
+    margin-top: 22px;
+}
+
+.own-two-col-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 22px;
+}
+
+@media (max-width: 980px) {
+    .own-dashboard-grid,
+    .own-two-col-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.own-panel-card {
+    background: var(--adm-cream-card);
+    border: 1px solid var(--adm-pink-border);
+    border-radius: 20px;
+    padding: 22px;
+    box-shadow: var(--adm-shadow);
+    display: flex;
+    flex-direction: column;
+}
+
+.own-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.own-panel-title {
+    margin: 0;
+    font-size: 1.06rem;
+    font-weight: 800;
+    color: var(--adm-heading);
+}
+
+.own-panel-sub {
+    margin: 4px 0 0;
+    font-size: 0.81rem;
+    color: var(--adm-muted);
+}
+
+.own-chart-controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9999px;
+    background: var(--adm-pink-soft);
+    border: 1px solid var(--adm-pink-border);
+}
+
+.own-chart-toggle-btn {
+    padding: 5px 12px;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: var(--adm-text);
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.own-chart-toggle-btn.is-active {
+    background: #FFFFFF;
+    color: #BE185D;
+    box-shadow: 0 2px 8px rgba(74, 53, 48, 0.1);
+}
+
+/* ---------- Interactive Monthly Chart ---------- */
+.own-chart-stage {
+    position: relative;
+    width: 100%;
+    padding-top: 8px;
+}
+
+.own-bar-scroll {
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.own-bar-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(46px, 1fr));
+    gap: 8px;
+    min-width: 560px;
+}
+
+.own-bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    outline: none;
+}
+
+.own-bar-value {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--adm-muted);
+    transition: color 0.2s ease;
+}
+
+.own-bar-col.is-current .own-bar-value,
+.own-bar-col:hover .own-bar-value,
+.own-bar-col:focus-visible .own-bar-value {
+    color: #BE185D;
+}
+
+.own-bar-track {
+    width: 100%;
+    height: 184px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0 4px;
+    border-bottom: 1.5px solid var(--adm-pink-border);
+    background: linear-gradient(
+        to top,
+        rgba(255, 127, 162, 0.04) 0%,
+        transparent 50%,
+        rgba(255, 127, 162, 0.03) 100%
+    );
+    border-radius: 10px 10px 0 0;
+}
+
+.own-bar-fill {
+    width: 100%;
+    max-width: 32px;
+    border-radius: 10px 10px 4px 4px;
+    background: linear-gradient(180deg, rgba(255, 127, 162, 0.65) 0%, rgba(255, 182, 193, 0.55) 100%);
+    transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.own-bar-fill.is-current {
+    background: linear-gradient(180deg, #FF7FA2 0%, #E8658B 100%);
+    box-shadow: 0 6px 14px rgba(232, 101, 139, 0.28);
+}
+
+.own-bar-col:hover .own-bar-fill,
+.own-bar-col:focus-visible .own-bar-fill {
+    background: linear-gradient(180deg, #FF5C8D 0%, #BE185D 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 18px rgba(190, 24, 93, 0.28);
+}
+
+.own-bar-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--adm-heading);
+    text-align: center;
+    line-height: 1.25;
+}
+
+.own-bar-rev {
+    font-size: 0.66rem;
+    color: var(--adm-muted);
+    text-align: center;
+}
+
+.own-line-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.own-line-svg {
+    display: block;
+    width: 100%;
+    min-width: 560px;
+    height: 236px;
+}
+
+.own-line-point {
+    cursor: pointer;
+    transition: r 0.15s ease, fill 0.15s ease;
+}
+
+.own-line-point:hover,
+.own-line-point:focus-visible {
+    r: 7;
+    fill: #BE185D;
+}
+
+.own-chart-tooltip {
+    position: absolute;
+    z-index: 30;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, -100%) translateY(-8px);
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    background: #2E1C15;
+    color: #FDFBF7;
+    border-radius: 12px;
+    padding: 10px 13px;
+    min-width: 175px;
+    box-shadow: 0 12px 28px rgba(46, 28, 21, 0.28);
+    border: 1px solid rgba(255, 182, 193, 0.35);
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.own-chart-tooltip.is-visible {
+    opacity: 1;
+    transform: translate(-50%, -100%) translateY(-12px);
+}
+
+.own-chart-tooltip-title {
+    font-weight: 700;
+    color: #FFB6C1;
+    margin-bottom: 4px;
+    font-size: 0.82rem;
+}
+
+.own-chart-tooltip-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+/* ---------- Favorite Cameras Ranking ---------- */
+.own-fav-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.own-fav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 15px;
+    background: #FFFFFF;
+    border: 1px solid var(--adm-pink-border);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.own-fav-item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(74, 53, 48, 0.08);
+}
+
+.own-fav-item.is-top {
+    background: linear-gradient(135deg, #FFF5F8 0%, #FAF3EB 100%);
+    border-color: rgba(255, 127, 162, 0.55);
+}
+
+.own-fav-rank {
+    width: 28px;
+    height: 28px;
+    border-radius: 9999px;
+    background: var(--adm-pink-soft);
+    color: #BE185D;
+    font-size: 0.76rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.own-fav-item.is-top .own-fav-rank {
+    background: linear-gradient(135deg, #FF7FA2 0%, #E8658B 100%);
+    color: #FFFFFF;
+}
+
+.own-fav-thumb {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    object-fit: cover;
+    border: 1px solid var(--adm-pink-border);
+    background: var(--adm-cream);
+    flex-shrink: 0;
+}
+
+.own-fav-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.own-fav-name {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--adm-heading);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.own-fav-meta {
+    font-size: 0.75rem;
+    color: var(--adm-muted);
+    margin-top: 2px;
+}
+
+.own-fav-progress-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 9999px;
+    background: rgba(255, 127, 162, 0.16);
+    margin-top: 7px;
+    overflow: hidden;
+}
+
+.own-fav-progress-fill {
+    height: 100%;
+    border-radius: 9999px;
+    background: linear-gradient(90deg, #FF7FA2 0%, #E8658B 100%);
+}
+
+.own-fav-metrics {
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.own-fav-count-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    background: var(--adm-pink);
+    color: #FFFFFF;
+    font-size: 0.74rem;
+    font-weight: 700;
+}
+
+.own-fav-revenue {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #15803D;
+    margin-top: 4px;
+}
+
+/* ---------- Owner Kritik & Saran Page (US-1007) ---------- */
+.own-review-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 11px;
+    border-radius: 9999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    width: fit-content;
+    white-space: nowrap;
+}
+
+.own-review-badge-kritik {
+    background: #FFE4EA;
+    color: #BE123C;
+    border: 1px solid rgba(225, 29, 72, 0.3);
+}
+
+.own-review-badge-saran {
+    background: #FFF6E0;
+    color: #B45309;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.own-review-badge-ulasan {
+    background: #E8F8F0;
+    color: #166534;
+    border: 1px solid rgba(34, 197, 94, 0.32);
+}
+
+.own-review-sender {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.own-review-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #FF7FA2 0%, #E8658B 100%);
+    color: #FFFFFF;
+    font-size: 0.85rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.own-review-title {
+    font-weight: 700;
+    color: var(--adm-heading);
+    font-size: 0.86rem;
+    margin-bottom: 4px;
+}
+
+.own-review-excerpt {
+    font-size: 0.85rem;
+    color: var(--adm-text);
+    line-height: 1.55;
+    margin: 0;
+}
+
+.own-btn-detail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 13px;
+    border-radius: 9999px;
+    border: 1.5px solid var(--adm-pink);
+    background: #FFFFFF;
+    color: var(--adm-pink-hover);
+    font-family: inherit;
+    font-size: 0.77rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s ease;
+    white-space: nowrap;
+}
+
+.own-btn-detail:hover {
+    background: var(--adm-pink);
+    color: #FFFFFF;
+}
+
+.own-modal-wide {
+    max-width: 580px;
+}
+
+.own-detail-meta-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+@media (max-width: 520px) {
+    .own-detail-meta-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+.own-detail-meta-item {
+    background: #FFFFFF;
+    border: 1px solid var(--adm-pink-border);
+    border-radius: 12px;
+    padding: 10px 12px;
+}
+
+.own-detail-meta-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--adm-muted);
+    margin-bottom: 3px;
+}
+
+.own-detail-meta-val {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--adm-heading);
+}
+
+.own-detail-message-box {
+    background: #FFFFFF;
+    border: 1px solid var(--adm-pink-border);
+    border-radius: 14px;
+    padding: 14px 16px;
+}
+
+.own-detail-message-text {
+    font-size: 0.9rem;
+    color: var(--adm-text);
+    line-height: 1.65;
+    white-space: pre-line;
+    margin: 0;
+}
