@@ -35,7 +35,7 @@ class OwnerController extends Controller
 
         // US-2005 & US-3001: Agregasi terpadu bebas N+1 via ReportService
         $rekapBulanan     = $this->reportService->rekapBulanan($bulan, $tahun);
-        $monthlySeries    = $this->reportService->grafikBulanan($bulan, $tahun, 6);
+        $monthlySeries    = $this->reportService->grafikBulanan($bulan, $tahun, 12);
         $kameraTerfavorit = $this->reportService->kameraTerfavorit(null, null, 5);
 
         $ringkasanPeriode = [
@@ -43,6 +43,12 @@ class OwnerController extends Controller
             'bulanan' => $rekapBulanan,
             'tahunan' => $this->reportService->rekapTahunan($tahun),
         ];
+
+        $chartMode = $request->query('chart_mode', 'tahunan');
+        if (! in_array($chartMode, ['tahunan', 'rolling12'], true)) {
+            $chartMode = 'tahunan';
+        }
+        $yearlySeries = $ringkasanPeriode['tahunan']['breakdown_bulanan'] ?? [];
 
         // Ringkasan status unit kamera dalam 1 query agregasi
         $cameraCounts = Camera::query()
@@ -77,6 +83,8 @@ class OwnerController extends Controller
             'rekapBulanIni'    => $rekapBulanan,
             'ringkasanPeriode' => $ringkasanPeriode,
             'monthlySeries'    => $monthlySeries,
+            'yearlySeries'     => $yearlySeries,
+            'chartMode'        => $chartMode,
             'transaksiRekap'   => $rekapBulanan['transaksi'],
             'perKamera'        => $rekapBulanan['per_kamera'],
             'perPenyewa'       => $rekapBulanan['per_penyewa'],

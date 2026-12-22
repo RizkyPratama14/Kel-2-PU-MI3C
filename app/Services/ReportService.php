@@ -280,6 +280,7 @@ class ReportService
                     'unit_id'          => (int) $camId,
                     'nama_kamera'      => $first?->unit?->nama ?? "Unit #{$camId}",
                     'merek'            => $first?->unit?->merek ?? '-',
+                    'foto_url'         => $first?->unit?->foto_url ?? asset('images/placeholder.svg'),
                     'jumlah_sewa'      => $group->count(),
                     'total_durasi_jam' => (int) $group->sum('durasi_jam'),
                     'total_pendapatan' => (int) $group->sum('estimasi_harga'),
@@ -363,7 +364,7 @@ class ReportService
         }
 
         $query = Booking::query()
-            ->with('unit:id,nama,merek,status')
+            ->with('unit:id,nama,merek,foto,status')
             ->masukRekapBulanan($bulan, $tahun);
 
         $rows = $query->get(['unit_id', 'durasi_jam', 'estimasi_harga']);

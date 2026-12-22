@@ -886,6 +886,11 @@
                 <a href="{{ \Illuminate\Support\Facades\Route::has('admin.transactions.index') ? route('admin.transactions.index') : url('/admin/transactions') }}" class="cam-btn-secondary">
                     📋 Transaksi Masuk
                 </a>
+                @if (\Illuminate\Support\Facades\Route::has('admin.ulasan.index'))
+                    <a href="{{ route('admin.ulasan.index') }}" class="cam-btn-secondary">
+                        💬 Kritik &amp; Saran
+                    </a>
+                @endif
                 @if ($createRoute)
                     <a href="{{ $createRoute }}" id="btnAddNewMode" class="cam-btn-primary-sm">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">

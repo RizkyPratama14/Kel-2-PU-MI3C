@@ -90,6 +90,12 @@
                     </a>
                 @endif
 
+                @if(\Illuminate\Support\Facades\Route::has('admin.ulasan.index'))
+                    <a href="{{ route('admin.ulasan.index') }}" class="adm-nav-pill">
+                        💬 Kritik &amp; Saran
+                    </a>
+                @endif
+
                 @if(\Illuminate\Support\Facades\Route::has('admin.cameras.index'))
                     <a href="{{ route('admin.cameras.index') }}" class="adm-nav-pill">
                         📷 Manajemen Unit

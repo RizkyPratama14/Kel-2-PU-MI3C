@@ -88,31 +88,96 @@ class ReviewController extends Controller
     }
 
     /**
-     * Daftar seluruh ulasan, kritik, dan saran untuk Admin.
+     * Daftar seluruh ulasan, kritik, dan saran untuk Admin (US-1007).
      */
     public function adminIndex(Request $request)
     {
-        $query = Review::with(['user:id,name,email,no_whatsapp', 'camera:id,nama,merek', 'booking:id,kode_booking'])
-            ->orderByDesc('id');
+        if ($request->expectsJson()) {
+            $query = Review::with(['user:id,name,email,no_whatsapp', 'camera:id,nama,merek', 'booking:id,kode_booking'])
+                ->orderByDesc('id');
 
-        if ($request->filled('kategori') && in_array(strtolower((string) $request->kategori), Review::VALID_KATEGORIS, true)) {
-            $query->kategori((string) $request->kategori);
-        }
+            if ($request->filled('kategori') && in_array(strtolower((string) $request->kategori), Review::VALID_KATEGORIS, true)) {
+                $query->kategori((string) $request->kategori);
+            }
 
-        if ($request->filled('status') && in_array(strtolower((string) $request->status), Review::VALID_STATUSES, true)) {
-            $query->where('status', strtolower((string) $request->status));
-        }
+            if ($request->filled('status') && in_array(strtolower((string) $request->status), Review::VALID_STATUSES, true)) {
+                $query->where('status', strtolower((string) $request->status));
+            }
 
-        $reviews = $query->get();
+            $reviews = $query->get();
 
-        if ($request->expectsJson() || ! view()->exists('admin.reviews.index')) {
             return response()->json([
                 'data'  => $reviews,
                 'total' => $reviews->count(),
             ]);
         }
 
-        return view('admin.reviews.index', compact('reviews'));
+        $search = trim((string) $request->query('q', ''));
+        $urutan = strtolower((string) $request->query('urutan', 'terbaru')) === 'terlama'
+            ? 'terlama'
+            : 'terbaru';
+
+        $defaultKategori = 'kritik_saran';
+        $kategori = strtolower((string) $request->query('kategori', $defaultKategori));
+        $allowedKategoriFilters = array_merge(['kritik_saran', 'semua'], Review::VALID_KATEGORIS);
+        if (! in_array($kategori, $allowedKategoriFilters, true)) {
+            $kategori = $defaultKategori;
+        }
+
+        $query = Review::with([
+            'user:id,name,email,no_whatsapp',
+            'camera:id,nama,merek',
+            'booking:id,kode_booking',
+        ]);
+
+        if ($kategori === 'kritik_saran') {
+            $query->whereIn('kategori', [Review::KATEGORI_KRITIK, Review::KATEGORI_SARAN]);
+        } elseif (in_array($kategori, Review::VALID_KATEGORIS, true)) {
+            $query->kategori($kategori);
+        }
+
+        if ($request->filled('status') && in_array(strtolower((string) $request->status), Review::VALID_STATUSES, true)) {
+            $query->where('status', strtolower((string) $request->status));
+        }
+
+        if ($search !== '') {
+            $like = '%' . $search . '%';
+            $query->where(function ($q) use ($like) {
+                $q->where('isi_pesan', 'like', $like)
+                    ->orWhere('judul', 'like', $like)
+                    ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like))
+                    ->orWhereHas('camera', fn ($c) => $c->where('nama', 'like', $like));
+            });
+        }
+
+        if ($urutan === 'terlama') {
+            $query->orderBy('created_at')->orderBy('id');
+        } else {
+            $query->orderByDesc('created_at')->orderByDesc('id');
+        }
+
+        $reviews = $query->get();
+
+        $countsByKategori = Review::query()
+            ->selectRaw('kategori, COUNT(*) as total')
+            ->groupBy('kategori')
+            ->pluck('total', 'kategori');
+
+        $ringkasan = [
+            'kritik'       => (int) ($countsByKategori[Review::KATEGORI_KRITIK] ?? 0),
+            'saran'        => (int) ($countsByKategori[Review::KATEGORI_SARAN] ?? 0),
+            'ulasan'       => (int) ($countsByKategori[Review::KATEGORI_ULASAN] ?? 0),
+            'kritik_saran' => (int) (($countsByKategori[Review::KATEGORI_KRITIK] ?? 0) + ($countsByKategori[Review::KATEGORI_SARAN] ?? 0)),
+            'semua'        => (int) $countsByKategori->sum(),
+        ];
+
+        return view('admin.reviews.index', [
+            'reviews'   => $reviews,
+            'search'    => $search,
+            'urutan'    => $urutan,
+            'kategori'  => $kategori,
+            'ringkasan' => $ringkasan,
+        ]);
     }
 
     /**
